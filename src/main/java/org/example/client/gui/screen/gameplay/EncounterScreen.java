@@ -11,9 +11,13 @@ public abstract class EncounterScreen extends Screen {
     protected Encounter encounter;
 
     public EncounterScreen(Client client) {
+        this(client, new Encounter());
+    }
+
+    public EncounterScreen(Client client, Encounter encounter) {
         super(client);
 
         this.player = client.player.getCharacter();
-        this.encounter = new Encounter();
+        this.encounter = encounter;
     }
 }

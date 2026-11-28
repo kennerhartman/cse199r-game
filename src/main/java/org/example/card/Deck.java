@@ -84,6 +84,14 @@ public class Deck {
         Collections.shuffle(drawPile);
     }
 
+    public void returnAllToDrawPile() {
+        for (Card card : new ArrayList<>(this.hand)) {
+            discardFromHand(card);
+        }
+
+        shuffleAll();
+    }
+
 //    Used when a card is bought
     public void addCard(Card card){
         discard.add(card);

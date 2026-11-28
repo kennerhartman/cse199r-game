@@ -9,6 +9,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.example.client.Client;
+import org.example.client.gui.screen.gameplay.FightScreen;
 import org.example.client.gui.screen.gameplay.ShopScreen;
 
 public class MapManager {
@@ -81,19 +82,20 @@ public class MapManager {
                 openShop(client);
 
                 break;
-            case COMBAT:
-                // TODO: IMPLEMENT
-
-                break;
-            case BOSS:
-                // TODO: IMPLEMENT
+            case COMBAT, BOSS:
+                openFight(client, character);
 
                 break;
             default:
                 break;
         }
+
         System.out.println("Edges Added\nLoad Encounter...");
-        currentEncounter = new Encounter(currentNode, character);
+
+        if (this.currentEncounter == null || this.currentEncounter.getParentNode() != currentNode) {
+            this.currentEncounter = new Encounter(this.currentNode, character);
+        }
+
         populateChoices();
     }
 
@@ -107,11 +109,8 @@ public class MapManager {
             case SHOP:
                 openShop(client);
                 break;
-            case COMBAT:
-                // TODO: IMPLEMENT
-                break;
-            case BOSS:
-                // TODO: IMPLEMENT
+            case COMBAT, BOSS:
+                openFight(client, client.player.getCharacter());
                 break;
             default:
                 break;
@@ -142,6 +141,19 @@ public class MapManager {
         }
 
         client.gui.setScreen(new ShopScreen(client));
+    }
+
+    private void openFight(Client client, PlayerCharacter character){
+        if (character == null) {
+            System.out.println("Cannot start a fight without a character.");
+
+            return;
+        }
+
+        this.currentEncounter = new Encounter(this.currentNode, character);
+        this.currentEncounter.startEncounter();
+
+        client.gui.setScreen(new FightScreen(client, this.currentEncounter));
     }
 
     public String generateID(String currentID){

@@ -1,5 +1,8 @@
 package org.example.client.gui;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.example.client.Client;
 import org.example.client.texture.UploadedTexture;
 import org.example.util.Identifier;
@@ -20,6 +23,28 @@ public class GuiGraphics {
 
     public void text(String text, int x, int y, int fontSize, Raylib.Color color) {
         Raylib.DrawText(text, x, y, fontSize, color);
+    }
+
+    public List<String> wrap(String text, int fontSize, int maxWidth) {
+        List<String> lines = new ArrayList<>();
+        StringBuilder line = new StringBuilder();
+
+        for (String word : text.split(" ")) {
+            String candidate = line.isEmpty() ? word : line + " " + word;
+
+            if (Raylib.MeasureText(candidate, fontSize) > maxWidth && !line.isEmpty()) {
+                lines.add(line.toString());
+                line = new StringBuilder(word);
+            } else {
+                line = new StringBuilder(candidate);
+            }
+        }
+
+        if (!line.isEmpty()) {
+            lines.add(line.toString());
+        }
+
+        return lines;
     }
 
     public static int getTextWidth(String text) {

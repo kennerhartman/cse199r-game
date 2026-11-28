@@ -454,13 +454,11 @@ public class Combat {
 
     public boolean undoLastAction() {
 
-        if (state != CombatState.PLAYER_TURN
-                || queuedActions.isEmpty()) {
+        if (state != CombatState.PLAYER_TURN || queuedActions.isEmpty()) {
             return false;
         }
 
-        CombatAction lastAction =
-                queuedActions.getLast();
+        CombatAction lastAction = queuedActions.getLast();
 
         Card card = lastAction.getCard();
         PlayerCharacter player = lastAction.getPlayer();
