@@ -189,11 +189,14 @@ public class FightScreen extends EncounterScreen {
     private void toggleQueued(Card card) {
         List<CombatAction> queue = this.combat.getQueuedActions();
 
-        if (queueOrderOf(queue, card) > 0) {
-            if (queue.getLast().getCard() == card) {
-                this.combat.undoLastAction();
-            } else {
-                this.showMessage("Undo cards in reverse order.");
+        int order = queueOrderOf(queue, card);
+
+        if (order > 0) {
+            switch (this.combat.unqueueAction(queue.get(order - 1))) {
+                case OK -> {}
+                case NOT_ALLOWED -> this.showMessage("Can't unqueue that card.");
+                case DRAWN_CARD_QUEUED -> this.showMessage("Unqueue the cards this drew first.");
+                case ACTIONS_EXCEEDED -> this.showMessage("Unqueue other cards first - this card's extra actions are in use.");
             }
 
             return;

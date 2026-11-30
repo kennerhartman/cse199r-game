@@ -452,19 +452,67 @@ public class Combat {
     }
 
 
+    public enum UnqueueResult {
+        OK,
+        NOT_ALLOWED,
+        DRAWN_CARD_QUEUED,
+        ACTIONS_EXCEEDED
+    }
+
     public boolean undoLastAction() {
 
-        if (state != CombatState.PLAYER_TURN || queuedActions.isEmpty()) {
+        if (queuedActions.isEmpty()) {
             return false;
         }
 
-        CombatAction lastAction = queuedActions.getLast();
+        return unqueueAction(queuedActions.getLast()) == UnqueueResult.OK;
+    }
 
-        Card card = lastAction.getCard();
-        PlayerCharacter player = lastAction.getPlayer();
+    public UnqueueResult unqueueAction(CombatAction action) {
+        if (state != CombatState.PLAYER_TURN) {
+            return UnqueueResult.NOT_ALLOWED;
+        }
 
-        // Reverse Strength draws first
-        List<Card> drawnCards = planningDraws.remove(lastAction);
+        int index = -1;
+
+        for (int i = 0; i < this.queuedActions.size(); i++) {
+            if (this.queuedActions.get(i) == action) {
+                index = i;
+
+                break;
+            }
+        }
+
+        if (index < 0) {
+            return UnqueueResult.NOT_ALLOWED;
+        }
+
+        Card card = action.getCard();
+        PlayerCharacter player = action.getPlayer();
+
+        List<Card> drawnCards = this.planningDraws.get(action);
+
+        if (drawnCards != null) {
+            for (Card drawn : drawnCards) {
+                for (CombatAction other : this.queuedActions) {
+                    if (other != action && other.getCard() == drawn) {
+                        return UnqueueResult.DRAWN_CARD_QUEUED;
+                    }
+                }
+            }
+        }
+
+        boolean isSpeed = card instanceof ActionCard actionCard && actionCard.getStat() == Card.CardStat.SPEED;
+
+        if (isSpeed) {
+            int actionsAfter = getAvailableActions(player) - card.getBonus();
+
+            if (actionsAfter < getQueuedActionCount(player) - 1) {
+                return UnqueueResult.ACTIONS_EXCEEDED;
+            }
+        }
+
+        this.planningDraws.remove(action);
 
         if (drawnCards != null) {
             for (int i = drawnCards.size() - 1; i >= 0; i--) {
@@ -472,16 +520,13 @@ public class Combat {
             }
         }
 
-        // Reverse Speed bonuses
-        if (card instanceof ActionCard actionCard
-                && actionCard.getStat() == Card.CardStat.SPEED) {
-
-            addTemporaryActions(player, -actionCard.getBonus());
+        if (isSpeed) {
+            addTemporaryActions(player, -card.getBonus());
         }
 
-        queuedActions.removeLast();
+        this.queuedActions.remove(index);
 
-        return true;
+        return UnqueueResult.OK;
     }
 
     private boolean allEnemiesDefeated() {

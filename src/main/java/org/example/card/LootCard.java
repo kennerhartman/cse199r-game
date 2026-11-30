@@ -56,6 +56,11 @@ public class LootCard extends Card {
     }
 
     @Override
+    public Card copy() {
+        return new LootCard(this.name, this.description, this.stat, getPrice(), this.bonus, this.drawCardsAmount);
+    }
+
+    @Override
     public CardType getType(){
         return CardType.LOOT;
     }

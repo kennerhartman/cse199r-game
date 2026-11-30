@@ -113,6 +113,8 @@ public abstract class Card {
 
     abstract void destroyCard();
 
+    public abstract Card copy();
+
     public abstract CardType getType();
 
     public static Codec<? extends Card> getCodec() {

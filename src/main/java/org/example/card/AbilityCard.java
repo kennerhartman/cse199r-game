@@ -63,6 +63,11 @@ public class AbilityCard extends Card {
     }
 
     @Override
+    public Card copy() {
+        return new AbilityCard(this.name, this.description, this.stat, this.getPrice(), this.bonus, this.drawCardsAmount, this.base);
+    }
+
+    @Override
     public CardType getType(){
         return CardType.ABILITY;
     }

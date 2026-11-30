@@ -69,6 +69,11 @@ public class ActionCard extends Card {
     }
 
     @Override
+    public Card copy() {
+        return new ActionCard(this.name, this.description, this.stat, this.getPrice(), this.bonus, this.drawCardsAmount);
+    }
+
+    @Override
     public CardType getType(){
         return CardType.ACTION;
     }

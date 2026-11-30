@@ -94,7 +94,7 @@ public class Deck {
 
 //    Used when a card is bought
     public void addCard(Card card){
-        discard.add(card);
+        discard.add(card.copy());
     }
 
     public boolean removeFromHand(Card selectedCard) {
