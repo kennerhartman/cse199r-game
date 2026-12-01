@@ -14,6 +14,7 @@ public class PlayerCharacter {
     public Deck deck;
     public String name;
     public int level;
+    public String spriteId;
 
     int Health;
     int Strength;
@@ -21,29 +22,50 @@ public class PlayerCharacter {
     int Attack;
 
     int currency;
-
     private int currentHealth;
 
-    public PlayerCharacter(Player owner, String name){
-        this.owner = owner;
-        this.name = name;
-        this.deck = new Deck(this);
-        this.level = 0;
-        this.Health = 10;
-        this.currentHealth = this.Health;
-        this.Strength = 5;
-        this.Speed = 3;
-        this.Attack = 5;
-        this.currency = 0;
+//    Updated to work with old constructors and give default knight sprite to those without a specified ID
+
+    public PlayerCharacter(Player owner, String name) {
+        this(owner, name, "knight");
     }
 
-    public PlayerCharacter(Player owner, String name, int level, int health, int strength, int speed, int attack, int currency, int currentHealth){
+    public PlayerCharacter(Player owner, String name, String spriteId) {
+        this(owner, name, 0, 10, 5, 3, 5, 0, spriteId);
+    }
+
+    public PlayerCharacter(
+            Player owner,
+            String name,
+            int level,
+            int health,
+            int strength,
+            int speed,
+            int attack,
+            int currency
+    ) {
+        this(owner, name, level, health, strength, speed, attack, currency, "knight");
+    }
+
+    public PlayerCharacter(
+            Player owner,
+            String name,
+            int level,
+            int health,
+            int strength,
+            int speed,
+            int attack,
+            int currency,
+            String spriteId
+    ) {
         this.owner = owner;
         this.name = name;
+        this.spriteId = spriteId;
+
         this.deck = new Deck(this);
         this.level = level;
         this.Health = health;
-        this.currentHealth = currentHealth;
+        this.currentHealth = health;
         this.Strength = strength;
         this.Speed = speed;
         this.Attack = attack;
@@ -160,6 +182,11 @@ public class PlayerCharacter {
         } else {
             this.currentHealth = Math.min(this.currentHealth, this.Health);
         }
+    }
+
+    // Sets current health, clamped between 0 and max health
+    public void setCurrentHealth(int health) {
+currentHealth = Math.clamp(health, 0, Health);
     }
 
     // Restores the character to full health

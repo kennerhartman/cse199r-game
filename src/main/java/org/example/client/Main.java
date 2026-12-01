@@ -27,6 +27,7 @@ public class Main {
 
 
     static void main(String[] args) {
+
         Raylib.InitWindow(850, 500, "Hero of the Draw");
         Raylib.SetWindowState(FLAG_WINDOW_RESIZABLE);
         Raylib.SetTargetFPS(60);
@@ -43,5 +44,8 @@ public class Main {
                 break;
             }
         }
+
+        client.close();
+        Raylib.CloseWindow();
     }
 }

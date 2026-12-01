@@ -22,13 +22,12 @@ public class Player {
         this.TotalPlaythroughs = 0;
     }
 
-    public void createNewCharacter(String name){
-        this.character = new PlayerCharacter(this, name);
-        AllPlayerCharacters.add(this.character);
+    public void createNewCharacter(String name) {
+        createNewCharacter(name, "knight");
     }
 
-    public void createCustomCharacter(String name, int level, int health, int strength, int speed, int attack, int currency, int currentHealth){
-        this.character = new PlayerCharacter(this, name, level, health, strength, speed, attack, currency, currentHealth);
+    public void createNewCharacter(String name, String spriteId) {
+        this.character = new PlayerCharacter(this, name, spriteId);
         AllPlayerCharacters.add(this.character);
     }
 
