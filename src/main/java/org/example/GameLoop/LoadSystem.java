@@ -48,8 +48,7 @@ public class LoadSystem {
             );
         } else {
             System.err.println(
-                    "No valid save or backup found for slot "
-                            + saveNumber
+                    "No valid save or backup found for slot " + saveNumber
             );
         }
 
@@ -92,6 +91,8 @@ public class LoadSystem {
                 gameSave.currency,
                 gameSave.spriteId != null ? gameSave.spriteId : "knight"
         );
+
+        savedCharacter.setCurrentHealth(gameSave.currentHealth);
 
         for(String cardName : gameSave.deck){
             savedCharacter.deck.drawPile.add(cards.findCard(cardName).copy());
