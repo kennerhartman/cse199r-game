@@ -186,7 +186,7 @@ public class PlayerCharacter {
 
     // Sets current health, clamped between 0 and max health
     public void setCurrentHealth(int health) {
-        currentHealth = Math.clamp(Health, 0, health);
+currentHealth = Math.clamp(health, 0, Health);
     }
 
     // Restores the character to full health
