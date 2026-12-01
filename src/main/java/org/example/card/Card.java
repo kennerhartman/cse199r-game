@@ -2,6 +2,7 @@ package org.example.card;
 
 import com.google.gson.annotations.SerializedName;
 import org.example.Character.PlayerCharacter;
+import org.example.GameLoop.Combat;
 
 import org.example.core.serializer.Codec;
 
@@ -51,12 +52,27 @@ public abstract class Card {
      * */
     boolean destroyOnPlay = false;
 
-    public Card(String name, String description, CardStat stat, int bonus, int drawCardsAmount) {
+    int price;
+
+    public Card(String name, String description, CardStat stat, int price, int bonus, int drawCardsAmount) {
         this.name = name;
         this.description = description;
         this.stat = stat;
         this.bonus = bonus;
+        this.price = price;
         this.drawCardsAmount = drawCardsAmount;
+    }
+
+    public boolean hasPlanningEffect() {
+        return stat == CardStat.STRENGTH
+                || stat == CardStat.SPEED;
+    }
+
+    public void applyPlanningEffect(
+            PlayerCharacter character,
+            Combat combat
+    ) {
+        // Default: no planning effect.
     }
 
     public String getName() {
@@ -85,11 +101,19 @@ public abstract class Card {
         return this.destroyOnPlay;
     }
 
+    public int getPrice() {
+        return this.price;
+    }
+
     abstract void applyDrawEffect(PlayerCharacter character);
 
     abstract void applyDiscardEffect(PlayerCharacter character);
 
+    public abstract void applyPlayEffect(PlayerCharacter character);
+
     abstract void destroyCard();
+
+    public abstract Card copy();
 
     public abstract CardType getType();
 

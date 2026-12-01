@@ -1,10 +1,14 @@
 package org.example.client;
 
 import org.example.Player.Player;
+import org.example.card.CardStorage;
 import org.example.client.gui.Gui;
 import org.example.client.gui.GuiGraphics;
 import org.example.client.gui.screen.MainMenuScreen;
 import org.example.client.gui.screen.Screen;
+import org.example.client.gui.screen.gameplay.ShopScreen;
+import org.example.client.map.MapInputHandler;
+import org.example.client.map.renderer.MapRenderer;
 import org.example.client.texture.TextureAtlas;
 import org.example.map.MapManager;
 import org.example.util.Identifier;
@@ -13,13 +17,20 @@ import org.example.client.audio.MusicManager;
 import org.example.client.audio.MusicManager.MusicType;
 import org.example.client.audio.SoundManager;
 import org.example.client.texture.SpriteManager;
+import org.jetbrains.annotations.Nullable;
 
 import com.raylib.Raylib;
 
 public class Client {
     private static Client client;
 
-    public final TextureAtlas guiTextures;
+    public final TextureAtlas textureAtlas;
+
+    @Nullable public MapManager mapManager;
+    @Nullable public MapRenderer mapRenderer;
+    @Nullable public MapInputHandler mapInput;
+    public int currentSaveSlot = 0;
+
     final GuiGraphics graphics;
     public final Raylib.Font font;
     public final Gui gui;
@@ -31,13 +42,15 @@ public class Client {
     public final SpriteManager spriteManager;
     public final GameSettings settings = new GameSettings();
     private boolean running;
+    public CardStorage cardStorage;
 
     public Client() {
         Client.client = this;
         this.settings.load();
 
-        this.guiTextures = new TextureAtlas(Identifier.ofDefault("gui/widget"));
-        this.guiTextures.prepare();
+        this.textureAtlas = new TextureAtlas();
+        this.textureAtlas.prepare();
+
         this.font = Raylib.GetFontDefault();
         this.gui = new Gui(this);
         this.graphics = new GuiGraphics(this);

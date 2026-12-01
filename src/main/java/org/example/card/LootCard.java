@@ -14,9 +14,9 @@ public class LootCard extends Card {
                     Codec.STRING.fieldOf("name").forGetter(Card::getName),
                     Codec.STRING.fieldOf("description").forGetter(Card::getDescription),
                     Codec.ofEnum(CardStat.class).fieldOf("stat").forGetter(Card::getStat),
+                    Codec.INT.fieldOf("price").forGetter(Card::getPrice),
                     Codec.INT.fieldOf("bonus").forGetter(Card::getBonus),
-                    Codec.INT.fieldOf("draw_cards_amount").forGetter(Card::getDrawCardsAmount),
-                    Codec.INT.fieldOf("price").forGetter(LootCard::getPrice)
+                    Codec.INT.fieldOf("draw_cards_amount").forGetter(Card::getDrawCardsAmount)
             ).apply(LootCard::new)
     );
 
@@ -26,31 +26,26 @@ public class LootCard extends Card {
     // Speed (number of cards played per turn)
     // Attack (base damage)
 
-    int price;
+    public LootCard(String name, String description, CardStat stat, int price, int bonus, int drawCardsAmount) {
+        super(name, description, stat, price, bonus, drawCardsAmount);
 
-    public LootCard(String name, String description, CardStat stat, int bonus, int drawCardsAmount, int price) {
-        super(name, description, stat, bonus, drawCardsAmount);
-
-        this.price = price;
         this.destroyOnPlay = true;
     }
 
     @Override
-    // Add 'Player target' to the inputs
     public void applyDrawEffect(PlayerCharacter character) {
-        // TODO: Logic to apply effect to player target
-
-        // target.setStat(stat, value);
-        // Then wait for perform action
-        // After actions, revert stat change and destroy card
-        System.out.println("Applied Draw Effect");
+        // No effect when drawn.
     }
 
     @Override
-    // Reverses bonus
-    public void applyDiscardEffect(PlayerCharacter character){
-        character.statBonus(this.stat.toString(), 0-this.bonus);
-        System.out.println("Applied Discard Effect");
+    public void applyDiscardEffect(PlayerCharacter character) {
+        // No passive hand effect to remove.
+    }
+
+    @Override
+    public void applyPlayEffect(PlayerCharacter character) {
+        // TODO: Apply temporary turn bonus.
+        System.out.println("Played LootCard: " + this.name);
     }
 
     @Override
@@ -58,6 +53,11 @@ public class LootCard extends Card {
     public void destroyCard() {
         // TODO: add destroy self logic to remove from deck
         System.out.println("Card Destroyed");
+    }
+
+    @Override
+    public Card copy() {
+        return new LootCard(this.name, this.description, this.stat, getPrice(), this.bonus, this.drawCardsAmount);
     }
 
     @Override

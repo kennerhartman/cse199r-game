@@ -93,8 +93,9 @@ public class LoadSystem {
                 gameSave.spriteId != null
                         ? gameSave.spriteId
                         : "knight");
+                gameSave.currentHealth);
         for(String cardName : gameSave.deck){
-            savedCharacter.deck.drawPile.add(cards.findCard(cardName));
+            savedCharacter.deck.drawPile.add(cards.findCard(cardName).copy());
         }
 //        Debugging v
         System.out.println("Loaded: "+savedCharacter.name+"'s game belonging to "+player.username);

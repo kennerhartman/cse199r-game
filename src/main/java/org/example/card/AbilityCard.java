@@ -17,6 +17,7 @@ public class AbilityCard extends Card {
                     Codec.STRING.fieldOf("name").forGetter(Card::getName),
                     Codec.STRING.fieldOf("description").forGetter(Card::getDescription),
                     Codec.ofEnum(CardStat.class).fieldOf("stat").forGetter(Card::getStat),
+                    Codec.INT.fieldOf("price").forGetter(Card::getPrice),
                     Codec.INT.fieldOf("bonus").forGetter(Card::getBonus),
                     Codec.INT.fieldOf("draw_cards_amount").forGetter(Card::getDrawCardsAmount),
                     Codec.INT.fieldOf("base").forGetter(AbilityCard::getBase)
@@ -28,8 +29,8 @@ public class AbilityCard extends Card {
      */
     int base = 0;
 
-    public AbilityCard(String name, String description, CardStat stat, int bonus, int drawCardsAmount, int base) {
-        super(name, description, stat, bonus, drawCardsAmount);
+    public AbilityCard(String name, String description, CardStat stat, int price, int bonus, int drawCardsAmount, int base) {
+        super(name, description, stat, price, bonus, drawCardsAmount);
         this.base = base;
     }
 
@@ -48,11 +49,22 @@ public class AbilityCard extends Card {
         System.out.println("Applied Discard Effect");
     }
 
+    @Override
+    public void applyPlayEffect(PlayerCharacter character) {
+        // AbilityCards have no additional effect when played.
+        // Their passive bonus is handled by drawing and discarding.
+    }
+
     // Shouldn't really be used
     @Override
     public void destroyCard() {
         // TODO: destroy card logic to remove from the card from the deck
         System.out.println("Card Destroyed");
+    }
+
+    @Override
+    public Card copy() {
+        return new AbilityCard(this.name, this.description, this.stat, this.getPrice(), this.bonus, this.drawCardsAmount, this.base);
     }
 
     @Override

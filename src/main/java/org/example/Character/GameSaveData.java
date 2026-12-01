@@ -22,6 +22,8 @@ public class GameSaveData {
     public int Attack;
     public int currency;
     public String spriteId;
+
+    public int currentHealth;
 //    TODO: Add in game save data, such as map node, etc.
 
     public String currentNodeID;
@@ -42,6 +44,7 @@ public class GameSaveData {
         this.Attack = character.Attack;
         this.currency = character.currency;
         this.spriteId = character.spriteId;
+        this.currentHealth = character.getCurrentHealth();
 
         this.currentNodeID = mapManager.getCurrentNode().getID();
         this.currentNodesSinceBoss = mapManager.getCurrentNode().getNodesSinceBoss();
