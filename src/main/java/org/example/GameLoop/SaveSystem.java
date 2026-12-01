@@ -112,7 +112,10 @@ public class SaveSystem {
                     GameSaveData.class
             );
 
-            return data != null;
+            return data != null
+                    && data.deck != null
+                    && data.allNodes != null
+                    && !data.allNodes.isEmpty();
 
         } catch (IOException | com.google.gson.JsonParseException e) {
             return false;
