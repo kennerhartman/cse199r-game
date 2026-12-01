@@ -90,10 +90,9 @@ public class LoadSystem {
                 gameSave.Speed,
                 gameSave.Attack,
                 gameSave.currency,
-                gameSave.spriteId != null
-                        ? gameSave.spriteId
-                        : "knight");
-                gameSave.currentHealth);
+                gameSave.spriteId != null ? gameSave.spriteId : "knight"
+        );
+
         for(String cardName : gameSave.deck){
             savedCharacter.deck.drawPile.add(cards.findCard(cardName).copy());
         }

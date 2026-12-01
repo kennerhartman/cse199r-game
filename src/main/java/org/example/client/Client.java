@@ -36,7 +36,6 @@ public class Client {
     public final Gui gui;
     public final InputHandler input;
     public final Player player;
-    public final MapManager mapManager;
     public final MusicManager musicManager;
     public final SoundManager soundManager;
     public final SpriteManager spriteManager;

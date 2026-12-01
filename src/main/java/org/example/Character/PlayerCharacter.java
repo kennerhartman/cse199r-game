@@ -22,6 +22,7 @@ public class PlayerCharacter {
     int Attack;
 
     int currency;
+    private int currentHealth;
 
 //    Updated to work with old constructors and give default knight sprite to those without a specified ID
 
@@ -30,21 +31,7 @@ public class PlayerCharacter {
     }
 
     public PlayerCharacter(Player owner, String name, String spriteId) {
-    private int currentHealth;
-
-    public PlayerCharacter(Player owner, String name){
-        this.owner = owner;
-        this.name = name;
-        this.spriteId = spriteId;
-
-        this.deck = new Deck(this);
-        this.level = 0;
-        this.Health = 10;
-        this.currentHealth = this.Health;
-        this.Strength = 5;
-        this.Speed = 3;
-        this.Attack = 5;
-        this.currency = 0;
+        this(owner, name, 0, 10, 5, 3, 5, 0, spriteId);
     }
 
     public PlayerCharacter(
@@ -57,8 +44,7 @@ public class PlayerCharacter {
             int attack,
             int currency
     ) {
-        this(owner, name, level, health, strength,
-                speed, attack, currency, "knight");
+        this(owner, name, level, health, strength, speed, attack, currency, "knight");
     }
 
     public PlayerCharacter(
@@ -72,7 +58,6 @@ public class PlayerCharacter {
             int currency,
             String spriteId
     ) {
-    public PlayerCharacter(Player owner, String name, int level, int health, int strength, int speed, int attack, int currency, int currentHealth){
         this.owner = owner;
         this.name = name;
         this.spriteId = spriteId;
@@ -80,7 +65,7 @@ public class PlayerCharacter {
         this.deck = new Deck(this);
         this.level = level;
         this.Health = health;
-        this.currentHealth = currentHealth;
+        this.currentHealth = health;
         this.Strength = strength;
         this.Speed = speed;
         this.Attack = attack;
