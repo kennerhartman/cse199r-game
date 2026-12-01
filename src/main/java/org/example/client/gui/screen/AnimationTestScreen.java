@@ -236,7 +236,7 @@ public class AnimationTestScreen extends Screen {
         );
 
         graphics.text(
-                "Animation: " + knightAnimator.getCurrentType(),
+                "Animation: " + currentAnimator.getCurrentType(),
                 15,
                 135,
                 com.raylib.Colors.WHITE
