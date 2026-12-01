@@ -44,5 +44,8 @@ public class Main {
                 break;
             }
         }
+
+        client.close();
+        Raylib.CloseWindow();
     }
 }
