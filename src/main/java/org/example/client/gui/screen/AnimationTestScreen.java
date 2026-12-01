@@ -257,6 +257,10 @@ public class AnimationTestScreen extends Screen {
                 client.spriteManager
         );
 
+        currentAnimator = currentCharacter.equals("Knight")
+                ? knightAnimator
+                : orcAnimator;
+
         animationQueue.clear();
 
         animationQueue.queue(knightAnimator, AnimationType.ATTACK_1);
