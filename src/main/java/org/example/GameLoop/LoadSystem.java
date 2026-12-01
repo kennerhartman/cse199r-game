@@ -66,7 +66,11 @@ public class LoadSystem {
                     GameSaveData.class
             );
 
-            return data;
+return data != null
+                    && data.deck != null
+                    && data.allNodes != null
+                    && !data.allNodes.isEmpty()
+                    ? data : null;
 
         } catch (IOException | com.google.gson.JsonParseException e) {
             System.err.println(
