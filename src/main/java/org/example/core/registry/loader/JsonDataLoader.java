@@ -32,6 +32,7 @@ public class JsonDataLoader {
         for (Path file : files.values()) {
             String fileName = file.getFileName().toString();
 
+            // Ignore stray files (e.g. Thumbs.db) players may leave in the installed folder.
             if (!fileName.endsWith(".json")) {
                 continue;
             }
