@@ -25,6 +25,7 @@ public class ShopScreen extends EncounterScreen {
 
     @Override
     public void init() {
+        this.client.musicManager.playRandomShopMusic();
         this.addElement(
                 new TextWidget(
                         "Shop",

@@ -71,6 +71,7 @@ public class FightScreen extends EncounterScreen {
 
     @Override
     public void init() {
+        this.client.musicManager.playRandomCombatMusic();
         int panelY = this.panelY();
 
         this.boxY = 80;
