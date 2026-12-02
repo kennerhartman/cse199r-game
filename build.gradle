@@ -6,7 +6,18 @@ plugins {
 }
 
 group = 'org.example'
-version = '0.0.0'
+def semverPattern = ~/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/
+def gameVersion = providers.gradleProperty('game_version').getOrNull()
+
+if (gameVersion == null) {
+    throw new GradleException("game_version is missing from gradle.properties (e.g. game_version=1.2.0).")
+}
+
+if (!(gameVersion ==~ semverPattern)) {
+    throw new GradleException("game_version '${gameVersion}' is not a valid semantic version (e.g. 1.2.0 or 1.3.0-beta.1).")
+}
+
+version = gameVersion
 
 ext {
     gdxVersion = '1.13.1'
@@ -77,7 +88,8 @@ application {
 jar {
     manifest {
         attributes(
-                'Main-Class': "org.example.client.Main"
+                'Main-Class': "org.example.client.Main",
+                'Implementation-Version': project.version
         )
     }
 }
@@ -86,19 +98,19 @@ run {
     workingDir = rootProject.projectDir
 }
 
-// The game jar. Upload this file, named exactly HeroOfTheDraw.jar, to a GitHub
-// release; the launcher installs the latest release's copy.
+// The game jar, e.g. hero-of-the-draws+1.2.0.jar. The release workflow attaches it
+// to a GitHub release tagged v<version>; the launcher installs the latest one.
 shadowJar {
-    archiveFileName = 'HeroOfTheDraw.jar'
+    archiveFileName = "hero-of-the-draws+${project.version}.jar"
 }
 
 // The launcher players download first. Contains only the launcher, GamePaths and
 // Gson (no raylib, no game content), so it stays small.
 tasks.register('launcherJar', com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar) {
     group = 'build'
-    description = 'Builds HeroOfTheDraw-Launcher.jar, the game installer.'
+    description = 'Builds launcher.jar, the game installer.'
 
-    archiveFileName = 'HeroOfTheDraw-Launcher.jar'
+    archiveFileName = 'launcher.jar'
 
     from(sourceSets.main.output) {
         include 'org/example/launcher/**'
@@ -113,6 +125,17 @@ tasks.register('launcherJar', com.github.jengelman.gradle.plugins.shadow.tasks.S
 
     manifest {
         attributes('Main-Class': 'org.example.launcher.Launcher')
+    }
+}
+
+// Used by the release workflow to read the version from gradle.properties.
+tasks.register('printGameVersion') {
+    group = 'help'
+    description = 'Prints the game version set in gradle.properties.'
+
+    def gameVersionValue = project.version.toString()
+    doLast {
+        println gameVersionValue
     }
 }
 
