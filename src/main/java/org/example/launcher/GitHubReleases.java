@@ -14,7 +14,6 @@ import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.HexFormat;
-import java.util.regex.Pattern;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -34,12 +33,8 @@ public final class GitHubReleases {
     /** Repository whose releases contain the game. */
     public static final String REPOSITORY = "kennerhartman/cse199r-game";
 
-    /**
-     * Release files that are the game, e.g. {@code hero-of-the-draws+1.2.0.jar}
-     * (built by {@code ./gradlew shadowJar -PgameVersion=1.2.0}). GitHub may replace
-     * the '+' when the file is uploaded, so a '.' is accepted too.
-     */
-    static final Pattern GAME_ASSET_PATTERN = Pattern.compile("hero-of-the-draws[+.][0-9A-Za-z.+-]+\\.jar");
+    /** Name of the release file to install. Build it with {@code ./gradlew shadowJar}. */
+    public static final String GAME_ASSET_NAME = "HeroOfTheDraw.jar";
 
     /** Refuse anything implausibly large before downloading it. */
     static final long MAX_DOWNLOAD_BYTES = 1024L * 1024 * 1024;
@@ -100,50 +95,40 @@ public final class GitHubReleases {
                 ? root.getAsJsonArray("assets")
                 : new JsonArray();
 
-        JsonObject asset = null;
-
         for (JsonElement element : assets) {
             if (!element.isJsonObject()) {
                 continue;
             }
 
-            String name = string(element.getAsJsonObject(), "name");
+            JsonObject asset = element.getAsJsonObject();
 
-            if (name == null || !GAME_ASSET_PATTERN.matcher(name).matches()) {
+            if (!GAME_ASSET_NAME.equals(string(asset, "name"))) {
                 continue;
             }
 
-            if (asset != null) {
-                throw new IOException("Version " + tag + " on GitHub has more than one game file; not sure which to install.");
+            String url = string(asset, "browser_download_url");
+            URI downloadUrl;
+
+            try {
+                downloadUrl = URI.create(url == null ? "" : url);
+            } catch (IllegalArgumentException e) {
+                throw new IOException("GitHub sent an invalid download link.", e);
             }
 
-            asset = element.getAsJsonObject();
+            if (!"https".equals(downloadUrl.getScheme()) || !"github.com".equalsIgnoreCase(downloadUrl.getHost())) {
+                throw new IOException("Refusing to download from an unexpected location: " + downloadUrl);
+            }
+
+            long size = asset.has("size") ? asset.get("size").getAsLong() : -1;
+
+            if (size <= 0 || size > MAX_DOWNLOAD_BYTES) {
+                throw new IOException("The game file on GitHub has an invalid size.");
+            }
+
+            return new Release(tag, new Asset(GAME_ASSET_NAME, size, downloadUrl, parseDigest(string(asset, "digest"))));
         }
 
-        if (asset == null) {
-            throw new IOException("Version " + tag + " on GitHub does not include the game file.");
-        }
-
-        String url = string(asset, "browser_download_url");
-        URI downloadUrl;
-
-        try {
-            downloadUrl = URI.create(url == null ? "" : url);
-        } catch (IllegalArgumentException e) {
-            throw new IOException("GitHub sent an invalid download link.", e);
-        }
-
-        if (!"https".equals(downloadUrl.getScheme()) || !"github.com".equalsIgnoreCase(downloadUrl.getHost())) {
-            throw new IOException("Refusing to download from an unexpected location: " + downloadUrl);
-        }
-
-        long size = asset.has("size") ? asset.get("size").getAsLong() : -1;
-
-        if (size <= 0 || size > MAX_DOWNLOAD_BYTES) {
-            throw new IOException("The game file on GitHub has an invalid size.");
-        }
-
-        return new Release(tag, new Asset(string(asset, "name"), size, downloadUrl, parseDigest(string(asset, "digest"))));
+        throw new IOException("Version " + tag + " on GitHub does not include " + GAME_ASSET_NAME + ".");
     }
 
     /** GitHub publishes digests as {@code "sha256:<hex>"}. */
