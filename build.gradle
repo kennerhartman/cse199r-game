@@ -82,7 +82,9 @@ idea {
 }
 
 application {
-    mainClass = "org.example.client.Main"
+    mainClass = "org.example.Main"
+
+    applicationDefaultJvmArgs = ["-XstartOnFirstThread"]
 }
 
 jar {
