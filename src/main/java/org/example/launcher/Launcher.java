@@ -4,7 +4,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
 /**
- * Entry point of the launcher jar ({@code HeroOfTheDraw-Launcher.jar}, built with
+ * Entry point of the launcher jar ({@code launcher.jar}, built with
  * {@code ./gradlew launcherJar}).
  *
  * <p>Opens a small Swing window that installs or updates the game from the latest
