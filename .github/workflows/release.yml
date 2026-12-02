@@ -78,13 +78,17 @@ jobs:
       - name: Test and build jars
         run: ./gradlew --no-daemon test shadowJar launcherJar
 
+      - name: Check the game jar loads its cards and maps
+        # Runs the data loading the game does at startup, from the built jar (no window needed).
+        run: java -cp "build/libs/hero-of-the-draws+${VERSION}.jar" org.example.Main
+
       - name: Publish game release
         run: |
           game_jar="build/libs/hero-of-the-draws+${VERSION}.jar"
           test -f "$game_jar"
 
-          # Pre-release versions (1.3.0-beta.1) are marked as pre-releases, which the
-          # launcher ignores; normal versions become the "Latest" release it installs.
+          # Pre-release versions (1.3.0-beta.1) are marked as pre-releases on GitHub.
+          # The launcher still installs them: it picks the highest version either way.
           core_version="${VERSION%%+*}"
           if [[ "$core_version" == *-* ]]; then
             latest_flags=(--prerelease --latest=false)

@@ -39,6 +39,22 @@ public final class GamePaths {
         return Path.of(home, ".local", "share", GAME_FOLDER);
     }
 
+    /**
+     * Folder the launcher installs the game's content into. It holds
+     * {@code assets/} and {@code data/} (plus {@code music/},
+     * {@code sound_effects/} and {@code sprites/}), laid out exactly like
+     * {@code src/main/resources}. Players can add custom content here, e.g.
+     * {@code data/hero_of_the_draw/cards/my_card.json}.
+     */
+    public static Path getResourcesDirectory() {
+        return getDataDirectory().resolve("resources");
+    }
+
+    /** Where the launcher installs the game jar downloaded from GitHub. */
+    public static Path getGameJarPath() {
+        return getDataDirectory().resolve("HeroOfTheDraw.jar");
+    }
+
     public static Path getSettingsPath() {
         return getDataDirectory().resolve("settings.properties");
     }

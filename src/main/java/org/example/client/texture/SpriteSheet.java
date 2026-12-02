@@ -1,5 +1,7 @@
 package org.example.client.texture;
 
+import org.example.core.resource.GameResources;
+
 import com.raylib.Colors;
 import com.raylib.Raylib;
 
@@ -15,9 +17,7 @@ public class SpriteSheet {
 
     public SpriteSheet(String resourcePath) {
 
-        try (InputStream stream =
-                     SpriteSheet.class.getClassLoader()
-                             .getResourceAsStream(resourcePath)) {
+        try (InputStream stream = GameResources.open(resourcePath)) {
 
             if (stream == null) {
                 throw new IllegalArgumentException(
