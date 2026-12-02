@@ -18,10 +18,12 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 
 /**
- * Record of what the launcher installed: the release version and every file it
- * wrote into the resources folder, with its SHA-256 hash. The launcher only ever
- * modifies or deletes files listed here, so anything else a player puts in that
- * folder is left alone.
+ * Record of what the launcher installed: the release version.
+ *
+ * <p>{@code files} is only used by installs from older launchers, which extracted
+ * the game's content into {@code resources/}; it lists those files (with their
+ * SHA-256) so they can be cleaned up. The launcher only ever deletes files listed
+ * here. New installs write it empty.
  *
  * <p>{@code version} is null while an install is in progress, so an interrupted
  * install shows up as incomplete instead of as the old version.

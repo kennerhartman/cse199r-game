@@ -89,7 +89,9 @@ jar {
     manifest {
         attributes(
                 'Main-Class': "org.example.client.Main",
-                'Implementation-Version': project.version
+                'Implementation-Version': project.version,
+                // raylib is native code; lets `java -jar` use it without warnings on Java 24+.
+                'Enable-Native-Access': 'ALL-UNNAMED'
         )
     }
 }
@@ -125,6 +127,19 @@ tasks.register('launcherJar', com.github.jengelman.gradle.plugins.shadow.tasks.S
 
     manifest {
         attributes('Main-Class': 'org.example.launcher.Launcher')
+    }
+
+    // Fail instead of producing a launcher.jar that can't start (e.g. when building a
+    // branch that doesn't have the launcher code).
+    doLast {
+        def jar = new java.util.zip.ZipFile(archiveFile.get().asFile)
+        try {
+            if (jar.getEntry('org/example/launcher/Launcher.class') == null) {
+                throw new GradleException("launcher.jar does not contain org.example.launcher.Launcher. Is the launcher code on this branch?")
+            }
+        } finally {
+            jar.close()
+        }
     }
 }
 

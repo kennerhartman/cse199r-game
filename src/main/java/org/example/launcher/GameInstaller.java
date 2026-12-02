@@ -1,8 +1,6 @@
 package org.example.launcher;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.channels.OverlappingFileLockException;
@@ -17,84 +15,74 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.SortedMap;
-import java.util.TreeMap;
-import java.util.stream.Stream;
 
 import org.example.client.GamePaths;
 
 /**
- * Installs a downloaded game jar into the player's data folder.
+ * Installs a downloaded game jar into the player's data folder. The game reads
+ * all of its content (assets, cards, music...) straight from that jar, so the jar
+ * is the only thing installed.
  *
  * <p>Layout inside the data folder ({@link GamePaths#getDataDirectory()}). Everything
  * else there, such as {@code saves/} and {@code settings.properties}, is never touched.
  * <pre>
- * HeroOfTheDraw.jar        the game itself, as downloaded from GitHub
- * resources/               assets/, data/, music/, sound_effects/, sprites/ extracted from that jar
- * install-manifest.json    installed version + which files under resources/ the launcher owns
+ * HeroOfTheDraw.jar        the game, as downloaded from GitHub
+ * install-manifest.json    the installed version
  * launcher.lock            stops two launchers installing at the same time
  * </pre>
+ *
+ * <p>Earlier launchers also extracted the game's content into {@code resources/}.
+ * Those files are listed in the old manifest and are removed on the next install
+ * or uninstall; nothing else in that folder is touched.
  *
  * <p>Safety rules:
  * <ul>
  *     <li>The download must look like the game (contains the game's main class and every
  *     content folder), or nothing on disk is changed.</li>
- *     <li>Only the content folders in {@link #RESOURCE_ROOTS} are extracted. Code is never extracted.</li>
- *     <li>Only files listed in the manifest are ever overwritten or deleted.</li>
- *     <li>Every path is checked to stay inside {@code resources/}, including through symlinks.</li>
- *     <li>Files are written to a temp file and renamed into place, so they are never half-written.</li>
- *     <li>Single files over {@value #MAX_FILE_BYTES} bytes and jars with more than
- *     {@value #MAX_FILES} content files are rejected (protects against zip bombs).</li>
+ *     <li>The jar is moved into place with a rename, so it is never half-written.</li>
+ *     <li>Only files listed in the manifest are ever deleted, and only inside the old
+ *     {@code resources/} folder (checked through symlinks too).</li>
  * </ul>
  */
 public final class GameInstaller {
-    /** Jar folders that hold game content. */
-    public static final List<String> RESOURCE_ROOTS = List.of("assets", "data", "music", "sound_effects", "sprites");
+    /** Jar folders that hold game content; used to recognise a real game jar. */
+    static final List<String> CONTENT_FOLDERS = List.of("assets", "data", "music", "sound_effects", "sprites");
 
     /** Proves a downloaded jar really is the game. */
     static final String GAME_MAIN_CLASS_ENTRY = "org/example/client/Main.class";
 
-    static final long MAX_FILE_BYTES = 256L * 1024 * 1024;
-    static final int MAX_FILES = 20_000;
-
     private final Path dataDir;
-    private final Path resourcesDir;
     private final Path gameJar;
+    private final Path legacyResourcesDir;
     private final Path manifestPath;
     private final Path lockPath;
 
-    public GameInstaller(Path dataDir, Path resourcesDir, Path gameJar) {
+    public GameInstaller(Path dataDir, Path gameJar) {
         this.dataDir = dataDir.toAbsolutePath().normalize();
-        this.resourcesDir = resourcesDir.toAbsolutePath().normalize();
         this.gameJar = gameJar.toAbsolutePath().normalize();
+        this.legacyResourcesDir = this.dataDir.resolve("resources");
         this.manifestPath = this.dataDir.resolve("install-manifest.json");
         this.lockPath = this.dataDir.resolve("launcher.lock");
     }
 
     /** Uses the real locations on this computer from {@link GamePaths}. */
     public static GameInstaller forThisComputer() {
-        return new GameInstaller(
-                GamePaths.getDataDirectory(), GamePaths.getResourcesDirectory(), GamePaths.getGameJarPath()
-        );
+        return new GameInstaller(GamePaths.getDataDirectory(), GamePaths.getGameJarPath());
     }
 
     public Path dataDirectory() {
         return this.dataDir;
     }
 
-    public Path resourcesDirectory() {
-        return this.resourcesDir;
-    }
-
     public Path gameJar() {
         return this.gameJar;
     }
 
-    public record InstallResult(String version, int unchanged, int written, int removed) {
+    /** @param removedOldFiles files left over from an older launcher's install that were removed. */
+    public record InstallResult(String version, int removedOldFiles) {
     }
 
     public record UninstallResult(int removed, boolean hadInstall) {
@@ -121,9 +109,8 @@ public final class GameInstaller {
     }
 
     /**
-     * Installs {@code downloadedJar} as {@code version}: extracts its content into
-     * {@code resources/} (writing only missing or changed files, deleting files the
-     * new version no longer has), then moves the jar into place.
+     * Installs {@code downloadedJar} as {@code version}: checks it is the game, moves
+     * it into place, then removes content an older launcher extracted.
      *
      * <p>The downloaded file is moved, not copied, so it no longer exists afterwards.
      */
@@ -138,93 +125,41 @@ public final class GameInstaller {
              FileLock ignored = acquireLock(channel)) {
 
             InstallManifest previous = InstallManifest.read(this.manifestPath);
-            SortedMap<String, String> installed = new TreeMap<>();
-            int unchanged = 0;
-            int written = 0;
-            int removed = 0;
 
             progress.status("Checking the downloaded game...");
+            requireGameJar(downloadedJar);
 
-            try (FileSystem jar = FileSystems.newFileSystem(downloadedJar)) {
-                SortedMap<String, Path> bundled = readGameJar(jar);
+            // Version cleared until the jar is in place, so an interrupted install shows as incomplete.
+            InstallManifest.of(null, previous.files()).write(this.manifestPath);
 
-                Files.createDirectories(this.resourcesDir);
-                Path realRoot = this.resourcesDir.toRealPath();
-
-                // Claim ownership of every file we are about to write *before* writing it,
-                // so if we crash halfway the next run still knows to manage (or clean up) them.
-                // Version is cleared so a half-finished install is reported as incomplete.
-                SortedMap<String, String> claimed = new TreeMap<>(previous.files());
-                bundled.keySet().forEach(path -> claimed.putIfAbsent(path, ""));
-                InstallManifest.of(null, claimed).write(this.manifestPath);
-
-                progress.status("Installing game files...");
-                int done = 0;
-
-                for (Map.Entry<String, Path> entry : bundled.entrySet()) {
-                    Path target = resolveInside(realRoot, entry.getKey());
-                    String expected = sha256(entry.getValue());
-
-                    if (Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS) && expected.equals(sha256(target))) {
-                        unchanged++;
-                    } else {
-                        copyAtomically(entry.getValue(), target, realRoot);
-                        written++;
-                    }
-
-                    installed.put(entry.getKey(), expected);
-                    progress.progress(++done, bundled.size());
-                }
-
-                for (String relative : previous.files().keySet()) {
-                    if (!bundled.containsKey(relative) && deleteOwnedFile(realRoot, relative)) {
-                        removed++;
-                    }
-                }
-            }
-
-            // The jar's zip file system is closed now, so the file can be moved (required on Windows).
             progress.status("Installing " + this.gameJar.getFileName() + "...");
             Files.createDirectories(this.gameJar.getParent());
             move(downloadedJar, this.gameJar);
 
-            InstallManifest.of(version, installed).write(this.manifestPath);
+            int removed = removeLegacyFiles(previous);
+
+            InstallManifest.of(version, Map.of()).write(this.manifestPath);
             progress.status("Installed " + version + ".");
 
-            return new InstallResult(version, unchanged, written, removed);
+            return new InstallResult(version, removed);
         }
     }
 
     /**
-     * Deletes the game jar, every resource file listed in the manifest, folders
-     * left empty, and the manifest. Saves, settings and anything a player added
-     * are kept. Does nothing if there is no manifest.
+     * Deletes the game jar, files an older launcher extracted, leftover downloads and
+     * the manifest. Saves, settings and logs are kept. Does nothing if there is no manifest.
      */
     public UninstallResult uninstall() throws IOException {
         if (!hasInstall()) {
             return new UninstallResult(0, false);
         }
 
-        int removed = 0;
+        int removed;
 
         try (FileChannel channel = FileChannel.open(this.lockPath, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
              FileLock ignored = acquireLock(channel)) {
 
-            InstallManifest manifest = InstallManifest.read(this.manifestPath);
-
-            if (Files.isDirectory(this.resourcesDir)) {
-                Path realRoot = this.resourcesDir.toRealPath();
-
-                for (String relative : manifest.files().keySet()) {
-                    if (deleteOwnedFile(realRoot, relative)) {
-                        removed++;
-                    }
-                }
-
-                if (isEmptyDirectory(this.resourcesDir)) {
-                    Files.delete(this.resourcesDir);
-                }
-            }
+            removed = removeLegacyFiles(InstallManifest.read(this.manifestPath));
 
             if (Files.isRegularFile(this.gameJar, LinkOption.NOFOLLOW_LINKS)) {
                 Files.delete(this.gameJar);
@@ -250,64 +185,54 @@ public final class GameInstaller {
         return new UninstallResult(removed, true);
     }
 
-    /**
-     * Lists the content files in a game jar, after checking it really is the game.
-     *
-     * @return map from relative path (e.g. {@code "data/hero_of_the_draw/cards/strike.json"}) to the entry in the jar.
-     */
-    static SortedMap<String, Path> readGameJar(FileSystem jar) throws IOException {
-        if (!Files.isRegularFile(jar.getPath("/" + GAME_MAIN_CLASS_ENTRY))) {
-            throw new IOException("The downloaded file is not a Hero of the Draw game jar.");
-        }
-
-        SortedMap<String, Path> files = new TreeMap<>();
-
-        for (String root : RESOURCE_ROOTS) {
-            Path dir = jar.getPath("/" + root);
-
-            if (!Files.isDirectory(dir)) {
-                throw new IOException("The downloaded game is missing its '" + root + "' folder.");
+    /** Throws unless {@code jar} contains the game's main class and every content folder. */
+    static void requireGameJar(Path jar) throws IOException {
+        try (FileSystem zip = FileSystems.newFileSystem(jar)) {
+            if (!Files.isRegularFile(zip.getPath("/" + GAME_MAIN_CLASS_ENTRY))) {
+                throw new IOException("The downloaded file is not a Hero of the Draw game jar.");
             }
 
-            try (Stream<Path> stream = Files.walk(dir)) {
-                for (Path file : (Iterable<Path>) stream.filter(Files::isRegularFile)::iterator) {
-                    if (file.getFileName().toString().startsWith(".")) {
-                        continue;
-                    }
-
-                    String relative = root + "/" + dir.relativize(file).toString();
-                    requireValidRelativePath(relative);
-                    files.put(relative, file);
-
-                    if (files.size() > MAX_FILES) {
-                        throw new IOException("The downloaded game contains too many files.");
-                    }
+            for (String folder : CONTENT_FOLDERS) {
+                if (!Files.isDirectory(zip.getPath("/" + folder))) {
+                    throw new IOException("The downloaded game is missing its '" + folder + "' folder.");
                 }
             }
-        }
-
-        return files;
-    }
-
-    private static FileLock acquireLock(FileChannel channel) throws IOException {
-        try {
-            FileLock lock = channel.tryLock();
-
-            if (lock == null) {
-                throw new IOException("Another Hero of the Draw launcher is already installing the game.");
-            }
-
-            return lock;
-        } catch (OverlappingFileLockException e) {
-            throw new IOException("The game is already being installed.", e);
+        } catch (IOException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            throw new IOException("The downloaded file is not a valid jar.", e);
         }
     }
+
+    // ---- Cleanup of content extracted by older launchers ----
 
     /**
-     * Deletes one manifest-listed file if it is still a file inside the resources
-     * folder, then removes any folders that became empty.
+     * Deletes the files the manifest lists (written by an older launcher that extracted
+     * content into {@code resources/}), folders left empty, and {@code resources/} itself
+     * if nothing else is in it.
      */
-    private boolean deleteOwnedFile(Path realRoot, String relative) throws IOException {
+    private int removeLegacyFiles(InstallManifest manifest) throws IOException {
+        if (manifest.files().isEmpty() || !Files.isDirectory(this.legacyResourcesDir, LinkOption.NOFOLLOW_LINKS)) {
+            return 0;
+        }
+
+        Path realRoot = this.legacyResourcesDir.toRealPath();
+        int removed = 0;
+
+        for (String relative : manifest.files().keySet()) {
+            if (deleteOwnedFile(realRoot, relative)) {
+                removed++;
+            }
+        }
+
+        if (isEmptyDirectory(this.legacyResourcesDir)) {
+            Files.delete(this.legacyResourcesDir);
+        }
+
+        return removed;
+    }
+
+    private static boolean deleteOwnedFile(Path realRoot, String relative) throws IOException {
         Path target;
 
         try {
@@ -323,16 +248,14 @@ public final class GameInstaller {
         }
 
         Files.delete(target);
-        pruneEmptyParents(realRoot, target.getParent());
+
+        for (Path dir = target.getParent();
+             dir != null && !dir.equals(realRoot) && dir.startsWith(realRoot) && isEmptyDirectory(dir);
+             dir = dir.getParent()) {
+            Files.delete(dir);
+        }
 
         return true;
-    }
-
-    private static void pruneEmptyParents(Path realRoot, Path dir) throws IOException {
-        while (dir != null && !dir.equals(realRoot) && dir.startsWith(realRoot) && isEmptyDirectory(dir)) {
-            Files.delete(dir);
-            dir = dir.getParent();
-        }
     }
 
     private static boolean isEmptyDirectory(Path dir) throws IOException {
@@ -345,10 +268,7 @@ public final class GameInstaller {
         }
     }
 
-    /**
-     * Rejects anything that is not a plain relative path under one of {@link #RESOURCE_ROOTS}.
-     * Guards against a malicious jar or tampered manifest pointing at files elsewhere.
-     */
+    /** Rejects anything that is not a plain relative path under one of the content folders. */
     static void requireValidRelativePath(String relative) {
         if (relative.isEmpty() || relative.startsWith("/") || relative.contains("\\") || relative.contains(":")) {
             throw new IllegalArgumentException("not a relative resource path");
@@ -362,15 +282,12 @@ public final class GameInstaller {
             }
         }
 
-        if (segments.length < 2 || !RESOURCE_ROOTS.contains(segments[0])) {
+        if (segments.length < 2 || !CONTENT_FOLDERS.contains(segments[0])) {
             throw new IllegalArgumentException("not under a game content folder");
         }
     }
 
-    /**
-     * Resolves {@code relative} under the resources folder and checks, both lexically
-     * and through any symlinked parent folders, that it really is inside it.
-     */
+    /** Resolves {@code relative} and checks, lexically and through symlinks, that it stays inside {@code realRoot}. */
     private static Path resolveInside(Path realRoot, String relative) throws IOException {
         Path target = realRoot.resolve(relative).normalize();
 
@@ -391,37 +308,19 @@ public final class GameInstaller {
         return target;
     }
 
-    private static void copyAtomically(Path source, Path target, Path realRoot) throws IOException {
-        Path parent = target.getParent();
-        Files.createDirectories(parent);
+    // ---- Helpers ----
 
-        if (!parent.toRealPath().startsWith(realRoot)) {
-            throw new IOException("Refusing to write outside the resources folder: " + target);
-        }
-
-        Path temp = Files.createTempFile(parent, ".hotd-", ".tmp");
-
+    private static FileLock acquireLock(FileChannel channel) throws IOException {
         try {
-            try (InputStream input = Files.newInputStream(source);
-                 OutputStream output = Files.newOutputStream(temp)) {
-                byte[] buffer = new byte[64 * 1024];
-                long copied = 0;
-                int read;
+            FileLock lock = channel.tryLock();
 
-                while ((read = input.read(buffer)) != -1) {
-                    copied += read;
-
-                    if (copied > MAX_FILE_BYTES) {
-                        throw new IOException("A game file is too large: " + source);
-                    }
-
-                    output.write(buffer, 0, read);
-                }
+            if (lock == null) {
+                throw new IOException("Another Hero of the Draw launcher is already installing the game.");
             }
 
-            move(temp, target);
-        } finally {
-            Files.deleteIfExists(temp);
+            return lock;
+        } catch (OverlappingFileLockException e) {
+            throw new IOException("The game is already being installed.", e);
         }
     }
 
@@ -431,28 +330,6 @@ public final class GameInstaller {
         } catch (AtomicMoveNotSupportedException e) {
             Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
         }
-    }
-
-    static String sha256(Path file) throws IOException {
-        MessageDigest digest = newSha256();
-
-        try (InputStream input = Files.newInputStream(file)) {
-            byte[] buffer = new byte[64 * 1024];
-            long total = 0;
-            int read;
-
-            while ((read = input.read(buffer)) != -1) {
-                total += read;
-
-                if (total > MAX_FILE_BYTES) {
-                    throw new IOException("A game file is too large: " + file);
-                }
-
-                digest.update(buffer, 0, read);
-            }
-        }
-
-        return HexFormat.of().formatHex(digest.digest());
     }
 
     static MessageDigest newSha256() {
