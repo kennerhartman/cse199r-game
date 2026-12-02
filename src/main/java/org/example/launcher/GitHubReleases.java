@@ -1,0 +1,216 @@
+package org.example.launcher;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InterruptedIOException;
+import java.io.OutputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.security.MessageDigest;
+import java.time.Duration;
+import java.util.HexFormat;
+
+import org.jetbrains.annotations.Nullable;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+/**
+ * Finds and downloads the game jar from the latest GitHub release.
+ *
+ * <p>Talks only to {@code api.github.com} (release info) and {@code github.com}
+ * (the download, which GitHub redirects to its own file servers). Sends no
+ * personal information and no credentials; the repository must be public.
+ */
+public final class GitHubReleases {
+    /** Repository whose releases contain the game. */
+    public static final String REPOSITORY = "kennerhartman/cse199r-game";
+
+    /** Name of the release file to install. Build it with {@code ./gradlew shadowJar}. */
+    public static final String GAME_ASSET_NAME = "HeroOfTheDraw.jar";
+
+    /** Refuse anything implausibly large before downloading it. */
+    static final long MAX_DOWNLOAD_BYTES = 1024L * 1024 * 1024;
+
+    private static final String USER_AGENT = "HeroOfTheDraw-Launcher";
+    private static final URI LATEST_RELEASE_URI =
+            URI.create("https://api.github.com/repos/" + REPOSITORY + "/releases/latest");
+
+    private final HttpClient client = HttpClient.newBuilder()
+            .followRedirects(HttpClient.Redirect.NORMAL) // never follows https -> http
+            .connectTimeout(Duration.ofSeconds(15))
+            .build();
+
+    public record Release(String tag, Asset asset) {
+    }
+
+    /** @param sha256 checksum GitHub publishes for the file, or null if it has none. */
+    public record Asset(String name, long size, URI downloadUrl, @Nullable String sha256) {
+    }
+
+    /** Asks GitHub for the latest published (non-draft, non-prerelease) release. */
+    public Release fetchLatest() throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder(LATEST_RELEASE_URI)
+                .header("Accept", "application/vnd.github+json")
+                .header("X-GitHub-Api-Version", "2022-11-28")
+                .header("User-Agent", USER_AGENT)
+                .timeout(Duration.ofSeconds(30))
+                .GET()
+                .build();
+
+        HttpResponse<String> response = this.client.send(request, HttpResponse.BodyHandlers.ofString());
+
+        return switch (response.statusCode()) {
+            case 200 -> parseLatestRelease(response.body());
+            case 404 -> throw new IOException("No version of the game has been published on GitHub yet.");
+            case 403, 429 -> throw new IOException("GitHub is limiting requests right now. Please try again in a few minutes.");
+            default -> throw new IOException("GitHub returned an error (HTTP " + response.statusCode() + ").");
+        };
+    }
+
+    /** Extracts the release tag and the game jar asset from GitHub's JSON. */
+    public static Release parseLatestRelease(String json) throws IOException {
+        JsonObject root;
+
+        try {
+            root = JsonParser.parseString(json).getAsJsonObject();
+        } catch (RuntimeException e) {
+            throw new IOException("GitHub sent an unexpected response.", e);
+        }
+
+        String tag = string(root, "tag_name");
+
+        if (tag == null || tag.isBlank() || tag.length() > 100) {
+            throw new IOException("GitHub sent a release without a valid version name.");
+        }
+
+        JsonArray assets = root.has("assets") && root.get("assets").isJsonArray()
+                ? root.getAsJsonArray("assets")
+                : new JsonArray();
+
+        for (JsonElement element : assets) {
+            if (!element.isJsonObject()) {
+                continue;
+            }
+
+            JsonObject asset = element.getAsJsonObject();
+
+            if (!GAME_ASSET_NAME.equals(string(asset, "name"))) {
+                continue;
+            }
+
+            String url = string(asset, "browser_download_url");
+            URI downloadUrl;
+
+            try {
+                downloadUrl = URI.create(url == null ? "" : url);
+            } catch (IllegalArgumentException e) {
+                throw new IOException("GitHub sent an invalid download link.", e);
+            }
+
+            if (!"https".equals(downloadUrl.getScheme()) || !"github.com".equalsIgnoreCase(downloadUrl.getHost())) {
+                throw new IOException("Refusing to download from an unexpected location: " + downloadUrl);
+            }
+
+            long size = asset.has("size") ? asset.get("size").getAsLong() : -1;
+
+            if (size <= 0 || size > MAX_DOWNLOAD_BYTES) {
+                throw new IOException("The game file on GitHub has an invalid size.");
+            }
+
+            return new Release(tag, new Asset(GAME_ASSET_NAME, size, downloadUrl, parseDigest(string(asset, "digest"))));
+        }
+
+        throw new IOException("Version " + tag + " on GitHub does not include " + GAME_ASSET_NAME + ".");
+    }
+
+    /** GitHub publishes digests as {@code "sha256:<hex>"}. */
+    private static @Nullable String parseDigest(@Nullable String digest) throws IOException {
+        if (digest == null) {
+            return null;
+        }
+
+        if (!digest.startsWith("sha256:") || !digest.substring(7).matches("[0-9a-fA-F]{64}")) {
+            throw new IOException("GitHub sent an invalid checksum for the game file.");
+        }
+
+        return digest.substring(7).toLowerCase();
+    }
+
+    private static @Nullable String string(JsonObject object, String key) {
+        JsonElement value = object.get(key);
+        return value != null && value.isJsonPrimitive() ? value.getAsString() : null;
+    }
+
+    /**
+     * Downloads {@code asset} into {@code target}, checking its size and, when
+     * GitHub provides one, its SHA-256 checksum.
+     *
+     * @return true if the checksum was verified, false if GitHub didn't provide one (size still checked).
+     * @throws IOException if the download fails or doesn't match; {@code target} may then hold partial data.
+     */
+    public boolean download(Asset asset, Path target, ProgressListener progress) throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder(asset.downloadUrl())
+                .header("Accept", "application/octet-stream")
+                .header("User-Agent", USER_AGENT)
+                .GET()
+                .build();
+
+        HttpResponse<InputStream> response = this.client.send(request, HttpResponse.BodyHandlers.ofInputStream());
+        MessageDigest digest = GameInstaller.newSha256();
+
+        try (InputStream input = response.body()) {
+            if (response.statusCode() != 200) {
+                throw new IOException("Download failed (HTTP " + response.statusCode() + ").");
+            }
+
+            if (!"https".equals(response.uri().getScheme())) {
+                throw new IOException("Refusing an insecure download.");
+            }
+
+            try (OutputStream output = Files.newOutputStream(target,
+                    StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)) {
+                byte[] buffer = new byte[64 * 1024];
+                long total = 0;
+                int read;
+
+                while ((read = input.read(buffer)) != -1) {
+                    total += read;
+
+                    if (total > asset.size()) {
+                        throw new IOException("The download is larger than GitHub said it would be.");
+                    }
+
+                    if (Thread.currentThread().isInterrupted()) {
+                        throw new InterruptedIOException("Download cancelled.");
+                    }
+
+                    digest.update(buffer, 0, read);
+                    output.write(buffer, 0, read);
+                    progress.progress(total, asset.size());
+                }
+
+                if (total != asset.size()) {
+                    throw new IOException("The download was incomplete. Please try again.");
+                }
+            }
+        }
+
+        if (asset.sha256() == null) {
+            return false;
+        }
+
+        if (!asset.sha256().equals(HexFormat.of().formatHex(digest.digest()))) {
+            throw new IOException("The downloaded file is damaged (checksum mismatch). Please try again.");
+        }
+
+        return true;
+    }
+}
