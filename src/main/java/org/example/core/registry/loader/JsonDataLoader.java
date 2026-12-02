@@ -1,7 +1,7 @@
 package org.example.core.registry.loader;
 
-import java.io.FileReader;
 import java.io.IOException;
+import java.io.Reader;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.file.FileSystem;
@@ -53,14 +53,12 @@ public class JsonDataLoader {
             files
                     .filter(Files::isRegularFile)
                     .forEach(file -> {
-                        try (FileReader reader = new FileReader(file.toString())) {
+                        try (Reader reader = Files.newBufferedReader(file)) {
                             JsonObject json = GSON.fromJson(reader, JsonObject.class);
 
                             T value = registry.getCodec().decode(JsonOps.INSTANCE, json);
 
-                            int lastSlash = file.toString().lastIndexOf("/");
-
-                            String valueId = file.toString().substring(lastSlash + 1);
+                            String valueId = file.getFileName().toString();
                             int lastPeriod = valueId.lastIndexOf(".");
                             valueId = valueId.substring(0, lastPeriod);
 
