@@ -7,7 +7,7 @@ name: Release
 #     never changes:
 #     https://github.com/<owner>/<repo>/releases/download/launcher/launcher.jar
 #
-# The version comes from gameVersion in gradle.properties on master; bump it before
+# The version comes from game_version in gradle.properties on master; bump it before
 # releasing. The launcher release notes come from CHANGES.md on master.
 #
 # Manual only: Actions tab -> Release -> "Run workflow". GitHub only lets people
@@ -53,7 +53,7 @@ jobs:
 
           semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
           if ! [[ "$version" =~ $semver ]]; then
-            echo "::error file=gradle.properties::gameVersion '$version' is not a valid semantic version."
+            echo "::error file=gradle.properties::game_version '$version' is not a valid semantic version."
             exit 1
           fi
 
@@ -64,7 +64,7 @@ jobs:
         run: |
           if gh release view "v$VERSION" > /dev/null 2>&1 \
              || git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
-            echo "::error file=gradle.properties::Version $VERSION was already released. Bump gameVersion in gradle.properties."
+            echo "::error file=gradle.properties::Version $VERSION was already released. Bump game_version in gradle.properties."
             exit 1
           fi
 
