@@ -37,6 +37,10 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+def ideJvmArgs = OperatingSystem.current().isMacOsX()
+        ? "-Dhotd.dev=true -XstartOnFirstThread"
+        : "-Dhotd.dev=true"
+
 idea {
     project {
         settings {
@@ -45,14 +49,14 @@ idea {
                     mainClass = "org.example.Main"
                     moduleName = "${project.name}.main"
                     workingDirectory = rootProject.projectDir.absolutePath
-                    jvmArgs = "-XstartOnFirstThread"
+                    jvmArgs = ideJvmArgs
                 }
 
                 "Client"(org.jetbrains.gradle.ext.Application) {
                     mainClass = "org.example.client.Main"
                     moduleName = "${project.name}.main"
                     workingDirectory = rootProject.projectDir.absolutePath
-                    jvmArgs = "-XstartOnFirstThread"
+                    jvmArgs = ideJvmArgs
                 }
             }
         }

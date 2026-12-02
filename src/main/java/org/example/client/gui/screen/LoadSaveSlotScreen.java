@@ -19,7 +19,6 @@ import org.example.client.map.MapView;
 import org.example.client.map.renderer.MapCamera;
 import org.example.client.map.renderer.MapRenderer;
 import org.example.map.MapManager;
-import org.example.map.MapNode;
 import org.example.util.Identifier;
 import org.jetbrains.annotations.Nullable;
 
@@ -99,24 +98,18 @@ public class LoadSaveSlotScreen extends Screen {
 
         this.client.currentSaveSlot = saveSlot;
 
-        int tile = this.client.mapManager.getCurrentNode().getTile();
-        boolean isTavern = this.client.mapManager.getCurrentNode().getType() == MapNode.NodeType.TAVERN;
+        // TODO: When starting at the Tavern (tile 0), show a scene where an NPC gives an
+        //  overview of the game before opening the map. Until that scene exists, every
+        //  save goes straight to the map.
 
-        if (tile == 0 && isTavern) {
-            // TODO: CREATE A SCENE WHERE AN NPC IS GIVING AN OVERVIEW OF THE GAME
+        MapView view = new MapView(mapManager);
+        MapCamera camera = new MapCamera();
 
-            this.client.gui.setScreenOverlay(null);
-            this.client.gui.setScreen(null);
-        } else {
-            MapView view = new MapView(mapManager);
-            MapCamera camera = new MapCamera();
+        this.client.mapInput = new MapInputHandler(view, camera);
+        this.client.mapRenderer = new MapRenderer(view, camera, this.client.mapInput);
 
-            this.client.mapInput = new MapInputHandler(view, camera);
-            this.client.mapRenderer = new MapRenderer(view, camera, this.client.mapInput);
-
-            this.client.gui.setScreenOverlay(null);
-            this.client.gui.setScreen(new GameScreen(this.client));
-        }
+        this.client.gui.setScreenOverlay(null);
+        this.client.gui.setScreen(new GameScreen(this.client));
     }
 
 

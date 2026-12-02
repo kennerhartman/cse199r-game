@@ -43,7 +43,15 @@ public final class GamePaths {
         return getDataDirectory().resolve("settings.properties");
     }
 
+    public static boolean isDevMode() {
+        return Boolean.getBoolean("hotd.dev");
+    }
+
     public static Path getSavesDirectory() {
+        if (isDevMode()) {
+            return Path.of(System.getProperty("user.dir"), "saves");
+        }
+
         return getDataDirectory().resolve("saves");
     }
 }
