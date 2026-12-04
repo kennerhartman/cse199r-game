@@ -34,6 +34,9 @@ public final class GitHubReleases {
     /** Repository whose releases contain the game. */
     public static final String REPOSITORY = "kennerhartman/cse199r-game";
 
+    /** Whether the launcher should install pre-release game versions. */
+    private static final boolean ALLOW_PRE_RELEASE = true;
+
     /**
      * Release files that are the game, e.g. {@code hero-of-the-draws+1.2.0.jar}
      * (built by {@code ./gradlew shadowJar -PgameVersion=1.2.0}). GitHub may replace
@@ -46,7 +49,7 @@ public final class GitHubReleases {
 
     private static final String USER_AGENT = "HeroOfTheDraw-Launcher";
     private static final URI LATEST_RELEASE_URI =
-            URI.create("https://api.github.com/repos/" + REPOSITORY + "/releases/latest");
+            URI.create("https://api.github.com/repos/" + REPOSITORY + "/releases?per_page=100");
 
     private final HttpClient client = HttpClient.newBuilder()
             .followRedirects(HttpClient.Redirect.NORMAL) // never follows https -> http
@@ -73,11 +76,63 @@ public final class GitHubReleases {
         HttpResponse<String> response = this.client.send(request, HttpResponse.BodyHandlers.ofString());
 
         return switch (response.statusCode()) {
-            case 200 -> parseLatestRelease(response.body());
+            case 200 -> parseReleaseList(response.body());
             case 404 -> throw new IOException("No version of the game has been published on GitHub yet.");
             case 403, 429 -> throw new IOException("GitHub is limiting requests right now. Please try again in a few minutes.");
             default -> throw new IOException("GitHub returned an error (HTTP " + response.statusCode() + ").");
         };
+    }
+
+    public static Release parseReleaseList(String json) throws IOException {
+        JsonArray releases;
+
+        try {
+            releases = JsonParser.parseString(json).getAsJsonArray();
+        } catch (RuntimeException e) {
+            throw new IOException("GitHub sent an unexpected response.", e);
+        }
+
+        JsonObject latest = null;
+        SemanticVersion latestVersion = null;
+
+        for (JsonElement element : releases) {
+            if (!element.isJsonObject()) {
+                continue;
+            }
+
+            JsonObject release = element.getAsJsonObject();
+
+            if (!ALLOW_PRE_RELEASE
+                    && release.has("prerelease")
+                    && release.get("prerelease").getAsBoolean()) {
+                continue;
+            }
+
+            String tag = string(release, "tag_name");
+            var version = SemanticVersion.parse(tag);
+
+            if (version.isEmpty()) {
+                continue;
+            }
+
+            if (!ALLOW_PRE_RELEASE && version.get().isPreRelease()) {
+                continue;
+            }
+
+            if (latestVersion == null
+                    || version.get().compareTo(latestVersion) > 0) {
+                latest = release;
+                latestVersion = version.get();
+            }
+        }
+
+        if (latest == null) {
+            throw new IOException(
+                    "No version of the game has been published on GitHub yet."
+            );
+        }
+
+        return parseLatestRelease(latest.toString());
     }
 
     /** Extracts the release tag and the game jar asset from GitHub's JSON. */

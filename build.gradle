@@ -82,7 +82,7 @@ idea {
 }
 
 application {
-    mainClass = "org.example.Main"
+    mainClass = "org.example.client.Main"
 
     applicationDefaultJvmArgs = ["-XstartOnFirstThread"]
 }
@@ -106,6 +106,12 @@ run {
 // to a GitHub release tagged v<version>; the launcher installs the latest one.
 shadowJar {
     archiveFileName = "hero-of-the-draws+${project.version}.jar"
+
+    manifest {
+        attributes(
+                'Main-Class': 'org.example.client.Main'
+        )
+    }
 }
 
 // The launcher players download first. Contains only the launcher, GamePaths and
@@ -177,4 +183,59 @@ if (OperatingSystem.current().isMacOsX()) {
             jvmArgs += "-XstartOnFirstThread"
         }
     }
+}
+
+tasks.register('prepareLauncherPackage', Copy) {
+    dependsOn launcherJar
+
+    from layout.buildDirectory.file('libs/launcher.jar')
+    into layout.buildDirectory.dir('launcher-package')
+}
+
+tasks.register('packageWindowsLauncher', Exec) {
+    group = 'distribution'
+    description = 'Packages the Windows launcher with Java included.'
+
+    dependsOn prepareLauncherPackage
+
+    doFirst {
+        delete layout.buildDirectory.dir('native-launcher')
+    }
+
+    commandLine(
+            "${System.getProperty('java.home')}/bin/jpackage.exe",
+            '--verbose',
+            '--type', 'app-image',
+            '--name', 'HeroOfTheDraw',
+            '--input', 'build/launcher-package',
+            '--main-jar', 'launcher.jar',
+            '--main-class', 'org.example.launcher.Launcher',
+            '--dest', 'build/native-launcher',
+            '--add-modules', 'java.se,jdk.zipfs,jdk.unsupported,jdk.crypto.ec',
+            '--jlink-options', '--strip-debug --no-man-pages --no-header-files'
+    )
+}
+
+tasks.register('packageMacLauncher', Exec) {
+    group = 'distribution'
+    description = 'Packages the macOS launcher with Java included.'
+
+    dependsOn prepareLauncherPackage
+
+    doFirst {
+        delete layout.buildDirectory.dir('native-launcher-mac')
+    }
+
+    commandLine(
+            "${System.getProperty('java.home')}/bin/jpackage",
+            '--verbose',
+            '--type', 'app-image',
+            '--name', 'HeroOfTheDraw',
+            '--input', 'build/launcher-package',
+            '--main-jar', 'launcher.jar',
+            '--main-class', 'org.example.launcher.Launcher',
+            '--dest', 'build/native-launcher-mac',
+            '--add-modules', 'java.se,jdk.zipfs,jdk.unsupported,jdk.crypto.ec',
+            '--jlink-options', '--strip-debug --no-man-pages --no-header-files'
+    )
 }

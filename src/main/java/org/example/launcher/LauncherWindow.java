@@ -57,6 +57,7 @@ final class LauncherWindow {
     private final JButton checkButton = new JButton("Check for updates");
     private final JButton uninstallButton = new JButton("Uninstall");
     private final JButton openFolderButton = new JButton("Open game folder");
+    private final JButton playButton = new JButton("Play");
 
     private @Nullable GitHubReleases.Release latestRelease;
     private @Nullable String installedVersion;
@@ -104,11 +105,28 @@ final class LauncherWindow {
         middle.add(progressPanel, BorderLayout.NORTH);
         middle.add(new JScrollPane(this.logArea), BorderLayout.CENTER);
 
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        buttons.add(this.openFolderButton);
-        buttons.add(this.uninstallButton);
-        buttons.add(this.checkButton);
-        buttons.add(this.installButton);
+        JPanel utilityButtons = new JPanel(
+                new FlowLayout(FlowLayout.CENTER, 8, 0)
+        );
+
+        utilityButtons.add(this.openFolderButton);
+        utilityButtons.add(this.uninstallButton);
+        utilityButtons.add(this.checkButton);
+
+        JPanel actionButtons = new JPanel(
+                new FlowLayout(FlowLayout.CENTER, 8, 0)
+        );
+
+        actionButtons.add(this.installButton);
+        actionButtons.add(this.playButton);
+
+        JPanel buttons = new JPanel(new BorderLayout(0, 10));
+        buttons.add(utilityButtons, BorderLayout.NORTH);
+        buttons.add(actionButtons, BorderLayout.SOUTH);
+        this.playButton.setPreferredSize(new Dimension(160, 40));
+        this.playButton.setFont(
+                this.playButton.getFont().deriveFont(Font.BOLD, 16f)
+        );
 
         JPanel content = new JPanel(new BorderLayout(0, 12));
         content.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
@@ -120,6 +138,7 @@ final class LauncherWindow {
         this.checkButton.addActionListener(e -> checkForUpdates());
         this.uninstallButton.addActionListener(e -> uninstall());
         this.openFolderButton.addActionListener(e -> openGameFolder());
+        this.playButton.addActionListener(e -> play());
 
         this.frame.setContentPane(content);
         this.frame.getRootPane().setDefaultButton(this.installButton);
@@ -281,6 +300,44 @@ final class LauncherWindow {
         }
     }
 
+    private void play() {
+        if (this.busy || this.installedVersion == null) {
+            return;
+        }
+
+        try {
+            Path logFile = this.installer.dataDirectory()
+                    .resolve("game.log");
+
+            log("Launching Hero of the Draw...");
+
+            Process process = GameProcess.start(
+                    this.installer.gameJar(),
+                    this.installer.dataDirectory(),
+                    logFile
+            );
+
+            log("Game process started.");
+            setBusy("Game is running...");
+
+            process.onExit().thenAccept(p -> {
+                SwingUtilities.invokeLater(() -> {
+                    if (p.exitValue() == 0) {
+                        log("Game closed.");
+                    } else {
+                        log("Game exited with code: " + p.exitValue());
+                        log(GameProcess.tail(logFile, 30));
+                    }
+
+                    setIdle();
+                });
+            });
+
+        } catch (IOException e) {
+            log("Could not launch the game: " + describe(e));
+        }
+    }
+
     private void close() {
         if (this.busy) {
             int choice = JOptionPane.showConfirmDialog(this.frame,
@@ -354,6 +411,9 @@ final class LauncherWindow {
         this.openFolderButton.setEnabled(Files.isDirectory(this.installer.dataDirectory())
                 && Desktop.isDesktopSupported()
                 && Desktop.getDesktop().isSupported(Desktop.Action.OPEN));
+        this.playButton.setEnabled(
+                !this.busy && this.installedVersion != null
+        );
     }
 
     // ---- Progress & logging ----
