@@ -19,6 +19,8 @@ import org.example.client.texture.AnimatedSprite;
 import org.example.client.texture.SpriteSheet;
 import org.example.map.MapManager;
 
+import com.raylib.Raylib;
+
 public class CharacterCreationScreen extends Screen {
     private final Screen parent;
     private TextInputWidget characterNameInputWidget;
@@ -120,8 +122,16 @@ public class CharacterCreationScreen extends Screen {
     }
 
     @Override
+    public void keyPressed(int keyCode) {
+        super.keyPressed(keyCode);
+
+        if (keyCode == Raylib.KEY_ESCAPE) {
+            this.onClose();
+        }
+    }
+
+    @Override
     public void onClose() {
-        super.onClose();
         this.client.gui.setScreen(this.parent);
     }
 

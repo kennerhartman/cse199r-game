@@ -1,5 +1,7 @@
 package org.example.client.gui.screen;
 
+import java.awt.event.KeyEvent;
+
 import org.example.Character.GameSaveData;
 import org.example.Character.PlayerCharacter;
 import org.example.GameLoop.LoadSystem;
@@ -58,7 +60,33 @@ public class LoadSaveSlotScreen extends Screen {
         this.addElement(
                 new SaveSlotWidget(3, "Save 3", widgetWidth, saveSlotThreeX, y, () -> this.saveOrLoadSlot(3))
         );
+
+        this.addElement(
+                new ButtonWidget(
+                        "X",
+                        15,
+                        15,
+                        50,
+                        50,
+                        this::onClose
+                )
+        );
+
         this.client.musicManager.play(MusicType.MENU);
+    }
+
+    @Override
+    public void keyPressed(int keyCode) {
+        super.keyPressed(keyCode);
+
+        if (keyCode == Raylib.KEY_ESCAPE) {
+            this.onClose();
+        }
+    }
+
+    @Override
+    public void onClose() {
+        this.client.gui.setScreen(new MainMenuScreen(this.client));
     }
 
     private void saveOrLoadSlot(int slotNumber) {
