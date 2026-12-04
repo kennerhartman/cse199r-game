@@ -9,6 +9,7 @@ import org.example.GameLoop.CombatEvent;
 import org.example.GameLoop.CombatState;
 import org.example.card.Card;
 import org.example.client.Client;
+import org.example.client.audio.MusicManager;
 import org.example.client.gui.GuiGraphics;
 import org.example.client.gui.screen.MainMenuScreen;
 import org.example.client.gui.widgets.AbstractWidget;
@@ -71,7 +72,7 @@ public class FightScreen extends EncounterScreen {
 
     @Override
     public void init() {
-        this.client.musicManager.playRandomCombatMusic();
+        this.client.musicManager.enterContext(MusicManager.MusicContext.COMBAT);
         int panelY = this.panelY();
 
         this.boxY = 80;

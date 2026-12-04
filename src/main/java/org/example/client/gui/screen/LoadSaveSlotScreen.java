@@ -58,6 +58,19 @@ public class LoadSaveSlotScreen extends Screen {
         this.addElement(
                 new SaveSlotWidget(3, "Save 3", widgetWidth, saveSlotThreeX, y, () -> this.saveOrLoadSlot(3))
         );
+
+        this.addElement(
+                new ButtonWidget(
+                        "Settings",
+                        15,
+                        15,
+                        110,
+                        40,
+                        () -> this.client.gui.setScreen(
+                                new SettingsScreen(this.client, this)
+                        )
+                )
+        );
         this.client.musicManager.play(MusicType.MENU);
     }
 
@@ -110,7 +123,6 @@ public class LoadSaveSlotScreen extends Screen {
 
         this.client.gui.setScreenOverlay(null);
         this.client.gui.setScreen(new GameScreen(this.client));
-//        this.client.musicManager.play(MusicType.MAP);
     }
 
 

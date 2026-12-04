@@ -20,6 +20,15 @@ public class MusicManager {
         COMBAT_2
     }
 
+    public enum MusicContext {
+        MENU,
+        MAP,
+        SHOP,
+        COMBAT
+    }
+
+    private MusicContext currentContext = null;
+
     private final Map<MusicType, Raylib.Music> tracks =
             new EnumMap<>(MusicType.class);
 
@@ -261,5 +270,20 @@ public class MusicManager {
         trackData.clear();
         currentMusic = null;
         currentType = null;
+    }
+
+    public void enterContext(MusicContext context) {
+        if (context == null || context == currentContext) {
+            return;
+        }
+
+        currentContext = context;
+
+        switch (context) {
+            case MENU -> play(MusicType.MENU);
+            case MAP -> play(MusicType.MAP);
+            case SHOP -> playRandomShopMusic();
+            case COMBAT -> playRandomCombatMusic();
+        }
     }
 }

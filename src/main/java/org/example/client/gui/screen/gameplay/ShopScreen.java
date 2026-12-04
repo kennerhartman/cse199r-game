@@ -3,6 +3,7 @@ package org.example.client.gui.screen.gameplay;
 import org.example.card.Card;
 import org.example.card.CardStorage;
 import org.example.client.Client;
+import org.example.client.audio.MusicManager;
 import org.example.client.gui.GuiGraphics;
 import org.example.client.gui.widgets.ButtonWidget;
 import org.example.client.gui.widgets.CardWidget;
@@ -25,7 +26,7 @@ public class ShopScreen extends EncounterScreen {
 
     @Override
     public void init() {
-        this.client.musicManager.playRandomShopMusic();
+        this.client.musicManager.enterContext(MusicManager.MusicContext.SHOP);
         this.addElement(
                 new TextWidget(
                         "Shop",

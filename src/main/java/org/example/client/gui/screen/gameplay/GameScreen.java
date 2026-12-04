@@ -13,7 +13,7 @@ public class GameScreen extends Screen {
 
     @Override
     public void init() {
-        this.client.musicManager.play(MusicManager.MusicType.MAP);
+        this.client.musicManager.enterContext(MusicManager.MusicContext.MAP);
     }
 
     @Override
