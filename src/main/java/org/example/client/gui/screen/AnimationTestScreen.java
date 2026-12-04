@@ -168,6 +168,19 @@ public class AnimationTestScreen extends Screen {
                         this::resetAnimator
                 )
         );
+
+        this.addElement(
+                new ButtonWidget(
+                        "Settings",
+                        15,
+                        15,
+                        110,
+                        40,
+                        () -> this.client.gui.setScreen(
+                                new SettingsScreen(this.client, this)
+                        )
+                )
+        );
     }
 
     private void selectCharacter(String character) {

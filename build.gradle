@@ -184,3 +184,52 @@ if (OperatingSystem.current().isMacOsX()) {
         } as CommandLineArgumentProvider)
     }
 }
+
+// Native launcher apps, so players don't need Java installed: jpackage bundles
+// launcher.jar with a trimmed Java runtime. The launcher starts the game with that
+// same runtime. jpackage only builds for the OS it runs on, so the release workflow
+// runs packageWindowsLauncher on Windows and packageMacLauncher on macOS.
+//   Windows: build/native-launcher/HeroOfTheDraw/HeroOfTheDraw.exe (+ its app/ and runtime/ folders)
+//   macOS:   build/native-launcher-mac/HeroOfTheDraw.app
+tasks.register('prepareLauncherPackage', Copy) {
+    dependsOn launcherJar
+
+    from layout.buildDirectory.file('libs/launcher.jar')
+    into layout.buildDirectory.dir('launcher-package')
+}
+
+def registerLauncherPackage(String taskName, String osName, boolean onThisOs, String destDir) {
+    tasks.register(taskName, Exec) {
+        group = 'distribution'
+        description = "Packages the ${osName} launcher with Java included."
+
+        dependsOn 'prepareLauncherPackage'
+
+        def dest = layout.buildDirectory.dir(destDir)
+        def input = layout.buildDirectory.dir('launcher-package')
+        def jpackage = "${System.getProperty('java.home')}/bin/jpackage${onThisOs && osName == 'Windows' ? '.exe' : ''}"
+
+        doFirst {
+            if (!onThisOs) {
+                throw new GradleException("${taskName} must run on ${osName}: jpackage only builds for the OS it runs on.")
+            }
+            delete dest
+        }
+
+        commandLine(
+                jpackage,
+                '--type', 'app-image',
+                '--name', 'HeroOfTheDraw',
+                '--input', input.get().asFile.path,
+                '--main-jar', 'launcher.jar',
+                '--main-class', 'org.example.launcher.Launcher',
+                '--dest', dest.get().asFile.path,
+                // The game (run with this runtime) also needs these: raylib uses jdk.unsupported.
+                '--add-modules', 'java.se,jdk.zipfs,jdk.unsupported,jdk.crypto.ec',
+                '--jlink-options', '--strip-debug --no-man-pages --no-header-files'
+        )
+    }
+}
+
+registerLauncherPackage('packageWindowsLauncher', 'Windows', OperatingSystem.current().isWindows(), 'native-launcher')
+registerLauncherPackage('packageMacLauncher', 'macOS', OperatingSystem.current().isMacOsX(), 'native-launcher-mac')

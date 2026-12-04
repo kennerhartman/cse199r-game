@@ -72,6 +72,20 @@ public class MainMenuScreen extends Screen {
                         borderWidgetHeight
                 )
         );
-        this.client.musicManager.play(MusicType.MENU);
+
+        this.addElement(
+                new ButtonWidget(
+                        "Settings",
+                        15,
+                        15,
+                        110,
+                        40,
+                        () -> this.client.gui.setScreen(
+                                new SettingsScreen(this.client, this)
+                        )
+                )
+        );
+
+        this.client.musicManager.enterContext(MusicManager.MusicContext.MENU);
     }
 }
