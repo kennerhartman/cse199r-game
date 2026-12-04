@@ -17,21 +17,27 @@ import org.example.card.ActionCard;
 import org.example.card.Card;
 import org.example.card.CardStorage;
 import org.example.core.registries.Registries;
+import org.example.core.resource.ClasspathResources;
+import org.example.core.resource.GameResources;
 import org.example.enemies.Enemy;
 import org.example.map.MapManager;
 import org.example.map.MapNode;
 
+import java.io.IOException;
 import java.util.Scanner;
 
 public class Main {
-
-
     static void main(String[] args) {
-
         Raylib.InitWindow(850, 500, "Hero of the Draw");
         Raylib.SetWindowState(FLAG_WINDOW_RESIZABLE);
         Raylib.SetTargetFPS(60);
         Raylib.SetExitKey(KEY_NULL);
+
+        try {
+            loadIcon();
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
 
         Registries.load();
 
@@ -47,5 +53,17 @@ public class Main {
 
         client.close();
         Raylib.CloseWindow();
+    }
+
+    private static void loadIcon() throws IOException {
+        byte[] iconBytes = GameResources.readBytes("icon.png");
+
+        if (iconBytes != null) {
+            Raylib.Image icon = Raylib.LoadImageFromMemory(".png", iconBytes, iconBytes.length);
+            Raylib.SetWindowIcon(icon);
+            Raylib.UnloadImage(icon);
+        } else {
+            System.err.println("[Main] icon.png not found; using the default window icon.");
+        }
     }
 }

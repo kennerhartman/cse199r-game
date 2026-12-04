@@ -82,7 +82,9 @@ idea {
 }
 
 application {
-    mainClass = "org.example.Main"
+    // The game. Also becomes the game jar's Main-Class: Shadow copies it there,
+    // overriding the jar block's manifest. (org.example.Main is only a data-loading check.)
+    mainClass = "org.example.client.Main"
 
     applicationDefaultJvmArgs = ["-XstartOnFirstThread"]
 }
@@ -108,7 +110,7 @@ shadowJar {
     archiveFileName = "hero-of-the-draws+${project.version}.jar"
 }
 
-// The launcher players download first. Contains only the launcher, GamePaths and
+// The launcher players download first. Contains only the launcher, GamePaths, its logo and
 // Gson (no raylib, no game content), so it stays small.
 tasks.register('launcherJar', com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar) {
     group = 'build'
@@ -119,6 +121,7 @@ tasks.register('launcherJar', com.github.jengelman.gradle.plugins.shadow.tasks.S
     from(sourceSets.main.output) {
         include 'org/example/launcher/**'
         include 'org/example/client/GamePaths.class'
+        include 'splash.png'
     }
 
     configurations = [project.configurations.runtimeClasspath]
@@ -171,10 +174,13 @@ test {
 import org.gradle.internal.os.OperatingSystem
 
 if (OperatingSystem.current().isMacOsX()) {
-    tasks.withType(JavaExec).configureEach {
+    tasks.withType(JavaExec).configureEach { task ->
         // raylib (the game) needs this on macOS; Swing (the launcher) freezes with it.
-        if (name != 'runLauncher') {
-            jvmArgs += "-XstartOnFirstThread"
-        }
+        // Decided by main class, not task name: IntelliJ runs mains through its own
+        // generated tasks (e.g. ":org.example.launcher.Launcher.main()"), and mainClass
+        // is only read at run time, after IntelliJ has set it.
+        task.jvmArgumentProviders.add({
+            task.mainClass.getOrNull()?.startsWith('org.example.launcher.') ? [] : ['-XstartOnFirstThread']
+        } as CommandLineArgumentProvider)
     }
 }

@@ -40,11 +40,9 @@ public final class GamePaths {
     }
 
     /**
-     * Folder the launcher installs the game's content into. It holds
-     * {@code assets/} and {@code data/} (plus {@code music/},
-     * {@code sound_effects/} and {@code sprites/}), laid out exactly like
-     * {@code src/main/resources}. Players can add custom content here, e.g.
-     * {@code data/hero_of_the_draw/cards/my_card.json}.
+     * Folder older launchers extracted the game's content into. The game no longer
+     * reads it (all content comes from inside the jar); the launcher only uses this
+     * path to delete what was extracted there.
      */
     public static Path getResourcesDirectory() {
         return getDataDirectory().resolve("resources");

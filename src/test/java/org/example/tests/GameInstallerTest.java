@@ -73,74 +73,98 @@ class GameInstallerTest {
         return this.installer.resourcesDirectory().resolve(relative);
     }
 
+    /** What an older launcher left behind: extracted files plus a manifest listing them. */
+    private Path oldExtractedInstall(String version, String... relativePaths) throws IOException {
+        StringBuilder files = new StringBuilder();
+
+        for (String relative : relativePaths) {
+            Path file = installed(relative);
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, "old");
+            files.append(files.isEmpty() ? "" : ",").append('"').append(relative).append("\": \"\"");
+        }
+
+        Files.writeString(this.installer.gameJar(), "old jar");
+        return Files.writeString(this.dataDir.resolve("install-manifest.json"),
+                "{\"formatVersion\": 1, \"version\": \"" + version + "\", \"files\": {" + files + "}}");
+    }
+
     @Test
-    void freshInstallPlacesJarAndExtractsContentOnly() throws IOException {
+    void freshInstallPlacesJarAndExtractsNothing() throws IOException {
         Path download = gameJar("data/hotd/cards/strike.json", "{}", "music/song.mp3", "music");
 
         var result = install(download, "v1.0.0");
 
-        assertEquals(new GameInstaller.InstallResult("v1.0.0", 0, 2, 0), result);
-        assertEquals("{}", Files.readString(installed("data/hotd/cards/strike.json")));
-        assertEquals("music", Files.readString(installed("music/song.mp3")));
+        assertEquals(new GameInstaller.InstallResult("v1.0.0", 0), result);
         assertTrue(Files.isRegularFile(this.installer.gameJar()));
         assertFalse(Files.exists(download), "download should be moved into place");
-        assertFalse(Files.exists(installed("org")), "code must never be extracted");
+        assertFalse(Files.exists(this.installer.resourcesDirectory()), "content stays inside the jar");
         assertEquals("v1.0.0", this.installer.installedVersion().orElseThrow());
     }
 
     @Test
-    void reinstallingSameContentWritesNothing() throws IOException {
-        install(gameJar("data/hotd/cards/strike.json", "x"), "v1");
+    void updateReplacesJar() throws IOException {
+        install(gameJar("data/hotd/cards/strike.json", "a"), "v1");
+        Path download = gameJar("data/hotd/cards/strike.json", "b", "music/new.mp3", "new");
+        long newSize = Files.size(download);
 
-        var result = install(gameJar("data/hotd/cards/strike.json", "x"), "v1");
+        install(download, "v2");
 
-        assertEquals(new GameInstaller.InstallResult("v1", 1, 0, 0), result);
-    }
-
-    @Test
-    void updateRepairsChangedFilesAndRemovesDroppedOnes() throws IOException {
-        install(gameJar(
-                "data/hotd/cards/strike.json", "old",
-                "sprites/orc/old.png", "orc"), "v1");
-        Files.writeString(installed("data/hotd/cards/strike.json"), "tampered");
-
-        var result = install(gameJar("data/hotd/cards/strike.json", "new"), "v2");
-
-        assertEquals(new GameInstaller.InstallResult("v2", 0, 1, 1), result);
-        assertEquals("new", Files.readString(installed("data/hotd/cards/strike.json")));
-        assertFalse(Files.exists(installed("sprites")), "empty folders should be pruned");
+        assertEquals(newSize, Files.size(this.installer.gameJar()));
+        assertFalse(Files.exists(download));
         assertEquals("v2", this.installer.installedVersion().orElseThrow());
     }
 
     @Test
-    void neverTouchesFilesItDidNotInstall() throws IOException {
-        install(gameJar("data/hotd/cards/strike.json", "a"), "v1");
+    void installRemovesFilesAnOlderLauncherExtracted() throws IOException {
+        oldExtractedInstall("v1", "data/hotd/cards/strike.json", "sprites/orc/old.png");
 
-        Path customCard = Files.writeString(installed("data/hotd/cards/my_card.json"), "custom");
+        var result = install(gameJar("data/hotd/cards/strike.json", "new"), "v2");
+
+        assertEquals(new GameInstaller.InstallResult("v2", 2), result);
+        assertFalse(Files.exists(this.installer.resourcesDirectory()), "emptied folder should be removed");
+        assertEquals("v2", this.installer.installedVersion().orElseThrow());
+
+        // The manifest no longer claims them, so nothing is removed the next time.
+        assertEquals(new GameInstaller.InstallResult("v2", 0), install(gameJar(), "v2"));
+    }
+
+    @Test
+    void neverTouchesFilesItDidNotInstall() throws IOException {
+        oldExtractedInstall("v1", "data/hotd/cards/strike.json");
+
+        Path custom = Files.writeString(installed("data/hotd/cards/my_card.json"), "custom");
         Path save = Files.createDirectories(this.dataDir.resolve("saves")).resolve("save1.json");
         Files.writeString(save, "save");
         Path settings = Files.writeString(this.dataDir.resolve("settings.properties"), "volume=1");
 
         install(gameJar("data/hotd/cards/strike.json", "b"), "v2");
-        assertEquals("custom", Files.readString(customCard));
+        assertEquals("custom", Files.readString(custom));
 
         this.installer.uninstall();
-        assertEquals("custom", Files.readString(customCard));
+        assertEquals("custom", Files.readString(custom));
         assertEquals("save", Files.readString(save));
         assertEquals("volume=1", Files.readString(settings));
     }
 
     @Test
-    void uninstallRemovesJarFilesAndManifest() throws IOException {
-        install(gameJar("data/hotd/cards/strike.json", "a", "music/x.mp3", "b"), "v1");
+    void uninstallRemovesJarAndManifest() throws IOException {
+        install(gameJar("data/hotd/cards/strike.json", "a"), "v1");
 
         var result = this.installer.uninstall();
 
-        assertEquals(3, result.removed()); // 2 files + the jar
+        assertEquals(1, result.removed()); // the jar
         assertFalse(Files.exists(this.installer.gameJar()));
-        assertFalse(Files.exists(this.installer.resourcesDirectory()));
         assertFalse(this.installer.hasInstall());
         assertTrue(this.installer.installedVersion().isEmpty());
+    }
+
+    @Test
+    void uninstallAlsoRemovesFilesAnOlderLauncherExtracted() throws IOException {
+        oldExtractedInstall("v1", "data/hotd/cards/strike.json", "music/x.mp3");
+
+        assertEquals(3, this.installer.uninstall().removed()); // 2 files + the jar
+        assertFalse(Files.exists(this.installer.resourcesDirectory()));
     }
 
     @Test
@@ -156,23 +180,24 @@ class GameInstallerTest {
         Path notTheGame = jar(false, true, "data/hotd/cards/strike.json", "evil");
 
         assertThrows(IOException.class, () -> install(notTheGame, "v2"));
-        assertEquals("a", Files.readString(installed("data/hotd/cards/strike.json")));
+        assertTrue(Files.exists(notTheGame), "rejected download is not moved into place");
         assertEquals("v1", this.installer.installedVersion().orElseThrow());
     }
 
     @Test
     void rejectsJarMissingAContentFolderWithoutDeletingAnything() throws IOException {
-        install(gameJar("music/x.mp3", "song"), "v1");
+        oldExtractedInstall("v1", "music/x.mp3");
 
         Path partial = jar(true, false, "data/hotd/cards/strike.json", "a");
 
         assertThrows(IOException.class, () -> install(partial, "v2"));
-        assertEquals("song", Files.readString(installed("music/x.mp3")));
+        assertEquals("old", Files.readString(installed("music/x.mp3")));
+        assertEquals("v1", this.installer.installedVersion().orElseThrow());
     }
 
     @Test
     void tamperedManifestCannotDeleteOutsideResourcesFolder() throws IOException {
-        install(gameJar("data/hotd/cards/strike.json", "a"), "v1");
+        oldExtractedInstall("v1", "data/hotd/cards/strike.json");
 
         Path victim = Files.writeString(this.temp.resolve("victim.txt"), "keep me");
         Files.writeString(this.dataDir.resolve("install-manifest.json"), """
@@ -193,7 +218,8 @@ class GameInstallerTest {
 
         var result = install(gameJar("data/hotd/cards/strike.json", "a"), "v1");
 
-        assertEquals(new GameInstaller.InstallResult("v1", 1, 0, 0), result);
+        assertEquals(new GameInstaller.InstallResult("v1", 0), result);
+        assertEquals("v1", this.installer.installedVersion().orElseThrow());
     }
 
     @Test
@@ -202,7 +228,7 @@ class GameInstallerTest {
         Files.writeString(this.dataDir.resolve("install-manifest.json"), "{\"formatVersion\": 99, \"files\": {}}");
 
         assertThrows(IOException.class, () -> install(gameJar("data/a/b.json", "x"), "v1"));
-        assertFalse(Files.exists(installed("data/a/b.json")));
+        assertFalse(Files.exists(this.installer.gameJar()));
     }
 
     @Test

@@ -45,8 +45,12 @@ public final class GitHubReleases {
     static final long MAX_DOWNLOAD_BYTES = 1024L * 1024 * 1024;
 
     private static final String USER_AGENT = "HeroOfTheDraw-Launcher";
-    private static final URI LATEST_RELEASE_URI =
-            URI.create("https://api.github.com/repos/" + REPOSITORY + "/releases/latest");
+    /**
+     * All releases, newest first. Not {@code /releases/latest}: GitHub leaves pre-releases
+     * out of that one, so it finds nothing while every version is a beta.
+     */
+    private static final URI RELEASES_URI =
+            URI.create("https://api.github.com/repos/" + REPOSITORY + "/releases?per_page=100");
 
     private final HttpClient client = HttpClient.newBuilder()
             .followRedirects(HttpClient.Redirect.NORMAL) // never follows https -> http
@@ -60,9 +64,13 @@ public final class GitHubReleases {
     public record Asset(String name, long size, URI downloadUrl, @Nullable String sha256) {
     }
 
-    /** Asks GitHub for the latest published (non-draft, non-prerelease) release. */
+    /**
+     * Asks GitHub for the published release with the highest version, pre-releases
+     * included. Drafts and releases whose tag is not a version (such as
+     * {@code launcher}) are ignored.
+     */
     public Release fetchLatest() throws IOException, InterruptedException {
-        HttpRequest request = HttpRequest.newBuilder(LATEST_RELEASE_URI)
+        HttpRequest request = HttpRequest.newBuilder(RELEASES_URI)
                 .header("Accept", "application/vnd.github+json")
                 .header("X-GitHub-Api-Version", "2022-11-28")
                 .header("User-Agent", USER_AGENT)
@@ -73,14 +81,56 @@ public final class GitHubReleases {
         HttpResponse<String> response = this.client.send(request, HttpResponse.BodyHandlers.ofString());
 
         return switch (response.statusCode()) {
-            case 200 -> parseLatestRelease(response.body());
-            case 404 -> throw new IOException("No version of the game has been published on GitHub yet.");
+            case 200 -> parseLatestRelease(pickHighestVersion(response.body()));
+            case 404 -> throw new IOException("Could not find the game's repository on GitHub (" + REPOSITORY + ").");
             case 403, 429 -> throw new IOException("GitHub is limiting requests right now. Please try again in a few minutes.");
             default -> throw new IOException("GitHub returned an error (HTTP " + response.statusCode() + ").");
         };
     }
 
-    /** Extracts the release tag and the game jar asset from GitHub's JSON. */
+    /**
+     * From GitHub's list of releases, returns the JSON of the non-draft release
+     * whose tag is the highest semantic version.
+     */
+    public static String pickHighestVersion(String json) throws IOException {
+        JsonArray releases;
+
+        try {
+            releases = JsonParser.parseString(json).getAsJsonArray();
+        } catch (RuntimeException e) {
+            throw new IOException("GitHub sent an unexpected response.", e);
+        }
+
+        JsonObject best = null;
+        SemanticVersion bestVersion = null;
+
+        for (JsonElement element : releases) {
+            if (!element.isJsonObject()) {
+                continue;
+            }
+
+            JsonObject release = element.getAsJsonObject();
+
+            if (release.has("draft") && release.get("draft").isJsonPrimitive() && release.get("draft").getAsBoolean()) {
+                continue;
+            }
+
+            SemanticVersion version = SemanticVersion.parse(string(release, "tag_name")).orElse(null);
+
+            if (version != null && (bestVersion == null || version.compareTo(bestVersion) > 0)) {
+                best = release;
+                bestVersion = version;
+            }
+        }
+
+        if (best == null) {
+            throw new IOException("No version of the game has been published on GitHub yet.");
+        }
+
+        return best.toString();
+    }
+
+    /** Extracts the release tag and the game jar asset from one release's JSON. */
     public static Release parseLatestRelease(String json) throws IOException {
         JsonObject root;
 
