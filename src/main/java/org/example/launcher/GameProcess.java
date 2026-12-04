@@ -18,6 +18,13 @@ import java.util.List;
  * the launcher closes.
  */
 public final class GameProcess {
+    /**
+     * The game's entry point. Started by name rather than through the jar's
+     * {@code Main-Class}, so a jar whose manifest names another class (as v0.1.1-beta's
+     * does: {@code org.example.Main}, a data-loading check) still starts the game.
+     */
+    public static final String GAME_MAIN_CLASS = "org.example.client.Main";
+
     private GameProcess() {
     }
 
@@ -49,8 +56,9 @@ public final class GameProcess {
         List<String> command = new ArrayList<>();
         command.add(javaExecutable().toString());
         command.addAll(jvmArguments(System.getProperty("os.name")));
-        command.add("-jar");
+        command.add("-cp");
         command.add(gameJar.toAbsolutePath().toString());
+        command.add(GAME_MAIN_CLASS);
 
         return command;
     }

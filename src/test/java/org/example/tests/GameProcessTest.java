@@ -23,11 +23,13 @@ class GameProcessTest {
     }
 
     @Test
-    void commandRunsTheGameJar() {
+    void commandRunsTheGameMainClassFromTheJar() {
         Path jar = Path.of("Hero Of The Draw", "HeroOfTheDraw.jar").toAbsolutePath();
         List<String> command = GameProcess.command(jar);
 
         assertTrue(command.getFirst().contains("java"));
-        assertEquals(List.of("-jar", jar.toString()), command.subList(command.size() - 2, command.size()));
+        // Not -jar: the manifest's Main-Class has been wrong in released jars.
+        assertEquals(List.of("-cp", jar.toString(), "org.example.client.Main"),
+                command.subList(command.size() - 3, command.size()));
     }
 }

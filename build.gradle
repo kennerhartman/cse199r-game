@@ -82,7 +82,9 @@ idea {
 }
 
 application {
-    mainClass = "org.example.Main"
+    // The game. Also becomes the game jar's Main-Class: Shadow copies it there,
+    // overriding the jar block's manifest. (org.example.Main is only a data-loading check.)
+    mainClass = "org.example.client.Main"
 
     applicationDefaultJvmArgs = ["-XstartOnFirstThread"]
 }

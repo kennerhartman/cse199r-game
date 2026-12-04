@@ -82,6 +82,16 @@ jobs:
         # Runs the data loading the game does at startup, from the built jar (no window needed).
         run: java -cp "build/libs/hero-of-the-draws+${VERSION}.jar" org.example.Main
 
+      - name: Check the game jar starts the game
+        # `java -jar` must run the game, not the data-loading check above.
+        run: |
+          main_class="$(unzip -p "build/libs/hero-of-the-draws+${VERSION}.jar" META-INF/MANIFEST.MF \
+            | sed -n 's/^Main-Class: *//p' | tr -d '\r')"
+          if [[ "$main_class" != "org.example.client.Main" ]]; then
+            echo "::error file=build.gradle::The game jar's Main-Class is '$main_class', expected org.example.client.Main."
+            exit 1
+          fi
+
       - name: Publish game release
         run: |
           game_jar="build/libs/hero-of-the-draws+${VERSION}.jar"

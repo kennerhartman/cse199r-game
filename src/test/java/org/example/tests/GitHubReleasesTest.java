@@ -79,4 +79,41 @@ class GitHubReleasesTest {
                 asset(GAME, GAME_URL, "md5:abc"))));
         assertThrows(IOException.class, () -> GitHubReleases.parseLatestRelease("<html>"));
     }
+
+    private static String tagged(String tag, boolean draft, boolean prerelease) {
+        return """
+                {"tag_name": "%s", "draft": %s, "prerelease": %s, "assets": []}""".formatted(tag, draft, prerelease);
+    }
+
+    private static String tagOf(String json) {
+        return com.google.gson.JsonParser.parseString(json).getAsJsonObject().get("tag_name").getAsString();
+    }
+
+    @Test
+    void picksHighestVersionIncludingPreReleases() throws IOException {
+        String list = "[" + String.join(",",
+                tagged("launcher", false, true),
+                tagged("v0.1.0-beta", false, true),
+                tagged("v0.1.1-beta", false, true)) + "]";
+
+        assertEquals("v0.1.1-beta", tagOf(GitHubReleases.pickHighestVersion(list)));
+    }
+
+    @Test
+    void prefersFinalReleaseOverItsPreReleaseAndSkipsDrafts() throws IOException {
+        String list = "[" + String.join(",",
+                tagged("v2.0.0", true, false),
+                tagged("v1.0.0-beta.2", false, true),
+                tagged("v1.0.0", false, false)) + "]";
+
+        assertEquals("v1.0.0", tagOf(GitHubReleases.pickHighestVersion(list)));
+    }
+
+    @Test
+    void failsWhenNoVersionIsPublished() {
+        assertThrows(IOException.class, () -> GitHubReleases.pickHighestVersion("[]"));
+        assertThrows(IOException.class, () -> GitHubReleases.pickHighestVersion(
+                "[" + tagged("launcher", false, true) + "]"));
+        assertThrows(IOException.class, () -> GitHubReleases.pickHighestVersion("{}"));
+    }
 }

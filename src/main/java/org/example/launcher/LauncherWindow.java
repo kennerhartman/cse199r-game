@@ -3,7 +3,6 @@ package org.example.launcher;
 import java.awt.BorderLayout;
 import java.awt.Desktop;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -20,6 +19,8 @@ import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
@@ -36,7 +37,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * The launcher's window. Shows the installed and latest versions and lets the
- * player install/update, uninstall, or open the game folder. Every step is
+ * player play, install/update, uninstall, or open the game folder. Every step is
  * written to the log area so players can see exactly what was changed.
  *
  * <p>All Swing state is only touched on the event thread; network and disk
@@ -53,6 +54,7 @@ final class LauncherWindow {
     private final JProgressBar progressBar = new JProgressBar(0, 1000);
     private final JTextArea logArea = new JTextArea(10, 60);
 
+    private final JButton playButton = new JButton("Play");
     private final JButton installButton = new JButton("Install");
     private final JButton checkButton = new JButton("Check for updates");
     private final JButton uninstallButton = new JButton("Uninstall");
@@ -104,11 +106,20 @@ final class LauncherWindow {
         middle.add(progressPanel, BorderLayout.NORTH);
         middle.add(new JScrollPane(this.logArea), BorderLayout.CENTER);
 
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        // One row that never wraps (FlowLayout would push Install onto a hidden second
+        // row when the window is narrow); the window grows to fit instead, see fitWindowToButtons.
+        JPanel buttons = new JPanel();
+        buttons.setLayout(new BoxLayout(buttons, BoxLayout.X_AXIS));
         buttons.add(this.openFolderButton);
+        buttons.add(Box.createHorizontalStrut(8));
         buttons.add(this.uninstallButton);
+        buttons.add(Box.createHorizontalGlue());
+        buttons.add(Box.createHorizontalStrut(16));
         buttons.add(this.checkButton);
+        buttons.add(Box.createHorizontalStrut(8));
         buttons.add(this.installButton);
+        buttons.add(Box.createHorizontalStrut(8));
+        buttons.add(this.playButton);
 
         JPanel content = new JPanel(new BorderLayout(0, 12));
         content.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
@@ -116,13 +127,13 @@ final class LauncherWindow {
         content.add(middle, BorderLayout.CENTER);
         content.add(buttons, BorderLayout.SOUTH);
 
+        this.playButton.addActionListener(e -> play());
         this.installButton.addActionListener(e -> install());
         this.checkButton.addActionListener(e -> checkForUpdates());
         this.uninstallButton.addActionListener(e -> uninstall());
         this.openFolderButton.addActionListener(e -> openGameFolder());
 
         this.frame.setContentPane(content);
-        this.frame.getRootPane().setDefaultButton(this.installButton);
         this.frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         this.frame.addWindowListener(new WindowAdapter() {
             @Override
@@ -215,8 +226,11 @@ final class LauncherWindow {
             protected void done() {
                 try {
                     GameInstaller.InstallResult result = get();
-                    log(String.format("Game files: %d already up to date, %d installed, %d removed.",
-                            result.unchanged(), result.written(), result.removed()));
+                    if (result.removedOldFiles() > 0) {
+                        log("Removed " + result.removedOldFiles()
+                                + " game files an older launcher had copied out of the jar (no longer used).");
+                    }
+
                     log("Game installed at " + installer.gameJar());
 
                     JOptionPane.showMessageDialog(frame,
@@ -237,11 +251,49 @@ final class LauncherWindow {
         }.execute();
     }
 
+    private void play() {
+        if (this.busy || this.installedVersion == null) {
+            return;
+        }
+
+        Path logFile = this.installer.dataDirectory().resolve("logs").resolve("latest.log");
+        Process process;
+
+        try {
+            log("Starting " + this.installedVersion + ": " + String.join(" ", GameProcess.command(this.installer.gameJar())));
+            process = GameProcess.start(this.installer.gameJar(), this.installer.dataDirectory(), logFile);
+        } catch (IOException e) {
+            log("Could not start the game: " + describe(e));
+            JOptionPane.showMessageDialog(this.frame, "The game could not be started:\n" + describe(e),
+                    "Could not start", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        log("Game started. Its output goes to " + logFile);
+
+        // Report a crash, but don't block anything: the launcher stays usable while the game runs.
+        process.onExit().thenAccept(exited -> {
+            int code = exited.exitValue();
+
+            if (code != 0) {
+                String tail = GameProcess.tail(logFile, 15);
+                SwingUtilities.invokeLater(() -> {
+                    log("The game exited with an error (code " + code + "). Last lines of its log:\n" + tail);
+                    JOptionPane.showMessageDialog(this.frame,
+                            "The game closed with an error (code " + code + ").\n\nFull log:\n" + logFile,
+                            "Game crashed", JOptionPane.ERROR_MESSAGE);
+                });
+            } else {
+                SwingUtilities.invokeLater(() -> log("Game closed."));
+            }
+        });
+    }
+
     private void uninstall() {
         int choice = JOptionPane.showConfirmDialog(this.frame,
                 "This removes the game and the game files the launcher installed from:\n"
                         + this.installer.dataDirectory() + "\n\n"
-                        + "Your saves, settings and any files you added yourself (such as custom cards) are kept.",
+                        + "Your saves and settings are kept.",
                 "Uninstall Hero of the Draw?", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
 
         if (choice != JOptionPane.OK_OPTION) {
@@ -261,7 +313,7 @@ final class LauncherWindow {
                 try {
                     GameInstaller.UninstallResult result = get();
                     log(result.hadInstall()
-                            ? "Removed " + result.removed() + " installed files. Saves and settings were kept."
+                            ? "Removed " + result.removed() + " installed file(s). Saves and settings were kept."
                             : "Nothing was installed.");
                 } catch (InterruptedException | ExecutionException e) {
                     log("Uninstall failed: " + describe(e));
@@ -348,12 +400,38 @@ final class LauncherWindow {
             this.installButton.setText("Update to " + release.tag());
         }
 
+        boolean installed = this.installedVersion != null;
+        boolean upToDate = installed && release != null && release.tag().equals(this.installedVersion);
+
         this.installButton.setEnabled(!this.busy && release != null);
+        this.playButton.setEnabled(!this.busy && installed);
+        // Enter plays when the game is installed and current; otherwise it installs/updates.
+        this.frame.getRootPane().setDefaultButton(installed && (upToDate || release == null)
+                ? this.playButton : this.installButton);
         this.checkButton.setEnabled(!this.busy);
         this.uninstallButton.setEnabled(!this.busy && this.installer.hasInstall());
         this.openFolderButton.setEnabled(Files.isDirectory(this.installer.dataDirectory())
                 && Desktop.isDesktopSupported()
                 && Desktop.getDesktop().isSupported(Desktop.Action.OPEN));
+
+        fitWindowToButtons();
+    }
+
+    /** Widens the window if a button label grew (e.g. "Install v1.2.0-beta.3") so every button stays visible. */
+    private void fitWindowToButtons() {
+        JComponent content = (JComponent) this.frame.getContentPane();
+        content.revalidate();
+
+        Dimension minimum = this.frame.getMinimumSize();
+        int needed = content.getPreferredSize().width + this.frame.getInsets().left + this.frame.getInsets().right;
+
+        if (needed > minimum.width) {
+            this.frame.setMinimumSize(new Dimension(needed, minimum.height));
+        }
+
+        if (this.frame.getWidth() < needed) {
+            this.frame.setSize(needed, this.frame.getHeight());
+        }
     }
 
     // ---- Progress & logging ----
