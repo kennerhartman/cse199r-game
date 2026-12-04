@@ -4,12 +4,18 @@ import java.awt.BorderLayout;
 import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.Graphics2D;
+import java.awt.Image;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.RenderingHints;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.awt.image.BaseMultiResolutionImage;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.ConnectException;
 import java.net.UnknownHostException;
 import java.net.http.HttpTimeoutException;
@@ -21,6 +27,7 @@ import java.util.concurrent.ExecutionException;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
@@ -33,6 +40,8 @@ import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 
+import javax.imageio.ImageIO;
+
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -44,6 +53,9 @@ import org.jetbrains.annotations.Nullable;
  * work runs in {@link SwingWorker}s.
  */
 final class LauncherWindow {
+    /** Size the splash logo is drawn at, in logical pixels. */
+    private static final int LOGO_SIZE = 140;
+
     private final GameInstaller installer;
     private final GitHubReleases github;
 
@@ -78,8 +90,14 @@ final class LauncherWindow {
     }
 
     private void buildUi() {
-        JLabel title = new JLabel("Hero of the Draw");
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 22f));
+        // The logo already spells out the game's name; fall back to plain text without it.
+        JLabel title = loadLogo()
+                .map(JLabel::new)
+                .orElseGet(() -> {
+                    JLabel text = new JLabel("Hero of the Draw");
+                    text.setFont(text.getFont().deriveFont(Font.BOLD, 22f));
+                    return text;
+                });
 
         JLabel folderValue = new JLabel(this.installer.dataDirectory().toString());
         folderValue.setToolTipText(this.installer.dataDirectory().toString());
@@ -89,8 +107,8 @@ final class LauncherWindow {
         addRow(info, 1, "Latest version:", this.latestValue);
         addRow(info, 2, "Game folder:", folderValue);
 
-        JPanel header = new JPanel(new BorderLayout(0, 8));
-        header.add(title, BorderLayout.NORTH);
+        JPanel header = new JPanel(new BorderLayout(16, 8));
+        header.add(title, title.getIcon() != null ? BorderLayout.WEST : BorderLayout.NORTH);
         header.add(info, BorderLayout.CENTER);
 
         this.logArea.setEditable(false);
@@ -146,6 +164,47 @@ final class LauncherWindow {
         this.frame.setLocationRelativeTo(null);
 
         updateControls();
+    }
+
+    /**
+     * Loads splash.png from the jar, scaled down for the header. Includes a 2x copy so
+     * it stays sharp on high-DPI (e.g. Retina) screens.
+     */
+    private static Optional<ImageIcon> loadLogo() {
+        try (InputStream in = LauncherWindow.class.getResourceAsStream("/splash.png")) {
+            if (in == null) {
+                return Optional.empty();
+            }
+
+            BufferedImage source = ImageIO.read(in);
+            if (source == null) {
+                return Optional.empty();
+            }
+
+            Image logo = new BaseMultiResolutionImage(
+                    scale(source, LOGO_SIZE), scale(source, LOGO_SIZE * 2));
+            return Optional.of(new ImageIcon(logo));
+        } catch (IOException e) {
+            return Optional.empty();
+        }
+    }
+
+    /** Shrinks a square image to size x size, halving in steps so it doesn't get jagged. */
+    private static BufferedImage scale(BufferedImage source, int size) {
+        BufferedImage current = source;
+
+        do {
+            int next = Math.max(size, current.getWidth() / 2);
+            BufferedImage scaled = new BufferedImage(next, next, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = scaled.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+            g.drawImage(current, 0, 0, next, next, null);
+            g.dispose();
+            current = scaled;
+        } while (current.getWidth() > size);
+
+        return current;
     }
 
     private static void addRow(JPanel panel, int row, String label, JComponent value) {
