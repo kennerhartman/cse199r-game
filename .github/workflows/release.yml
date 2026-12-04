@@ -3,9 +3,14 @@ name: Release
 # Builds master and publishes:
 #   - the game as a NEW release "v<version>" with hero-of-the-draws+<version>.jar
 #     (the launcher installs the latest one), and
-#   - launcher.jar, REPLACING the file on the fixed "launcher" release, so this link
-#     never changes:
+#   - the launcher, REPLACING the files on the fixed "launcher" release, so these links
+#     never change:
+#     https://github.com/<owner>/<repo>/releases/download/launcher/HeroOfTheDraw-Windows.zip
+#     https://github.com/<owner>/<repo>/releases/download/launcher/HeroOfTheDraw-macOS.zip
 #     https://github.com/<owner>/<repo>/releases/download/launcher/launcher.jar
+#     The zips hold HeroOfTheDraw.exe / HeroOfTheDraw.app with Java included (built
+#     with jpackage, which only builds for the OS it runs on, hence one job per OS);
+#     launcher.jar is for players who already have Java 25.
 #
 # The version comes from game_version in gradle.properties on master; bump it before
 # releasing. The launcher release notes come from CHANGELOG.md on master.
@@ -25,7 +30,59 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Builds the native launcher for each OS and hands the zip to the release job.
+  package-launcher:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            task: packageWindowsLauncher
+            zip: HeroOfTheDraw-Windows.zip
+          # Apple Silicon build (macos-latest runs on arm64).
+          - os: macos-latest
+            task: packageMacLauncher
+            zip: HeroOfTheDraw-macOS.zip
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Check out master
+        uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build native launcher
+        run: ./gradlew --no-daemon ${{ matrix.task }}
+
+      - name: Zip Windows launcher
+        if: runner.os == 'Windows'
+        shell: pwsh
+        # The folder holds HeroOfTheDraw.exe plus the app/ and runtime/ folders it needs.
+        run: Compress-Archive -Path build/native-launcher/HeroOfTheDraw -DestinationPath ${{ matrix.zip }}
+
+      - name: Zip macOS launcher
+        if: runner.os == 'macOS'
+        # ditto keeps the .app bundle's permissions and symlinks; plain zip can break them.
+        run: ditto -c -k --keepParent build/native-launcher-mac/HeroOfTheDraw.app ${{ matrix.zip }}
+
+      - name: Hand the zip to the release job
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.zip }}
+          path: ${{ matrix.zip }}
+          if-no-files-found: error
+
   release:
+    # Publishes nothing unless both native launchers built.
+    needs: package-launcher
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -92,6 +149,12 @@ jobs:
             exit 1
           fi
 
+      - name: Download native launchers
+        uses: actions/download-artifact@v4
+        with:
+          path: build/native-launchers
+          merge-multiple: true
+
       - name: Publish game release
         run: |
           game_jar="build/libs/hero-of-the-draws+${VERSION}.jar"
@@ -112,14 +175,21 @@ jobs:
             --generate-notes \
             "${latest_flags[@]}"
 
-      - name: Replace launcher.jar
+      - name: Replace launcher files
         run: |
+          files=(
+            build/native-launchers/HeroOfTheDraw-Windows.zip
+            build/native-launchers/HeroOfTheDraw-macOS.zip
+            build/libs/launcher.jar
+          )
+          for file in "${files[@]}"; do test -f "$file"; done
+
           if gh release view launcher > /dev/null 2>&1; then
-            gh release upload launcher build/libs/launcher.jar --clobber
+            gh release upload launcher "${files[@]}" --clobber
             gh release edit launcher --notes-file CHANGELOG.md
           else
             # Kept as a pre-release so it is never the "Latest" release the launcher installs from.
-            gh release create launcher build/libs/launcher.jar \
+            gh release create launcher "${files[@]}" \
               --target "$(git rev-parse HEAD)" \
               --title "Launcher" \
               --notes-file CHANGELOG.md \

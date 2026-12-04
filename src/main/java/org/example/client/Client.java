@@ -4,7 +4,7 @@ import org.example.Player.Player;
 import org.example.card.CardStorage;
 import org.example.client.gui.Gui;
 import org.example.client.gui.GuiGraphics;
-import org.example.client.gui.screen.MainMenuScreen;
+import org.example.client.gui.screen.SplashScreen;
 import org.example.client.gui.screen.Screen;
 import org.example.client.gui.screen.gameplay.ShopScreen;
 import org.example.client.map.MapInputHandler;
@@ -67,7 +67,7 @@ public class Client {
         this.soundManager = new SoundManager();
         this.soundManager.setVolume(this.settings.getSoundVolume());
 
-        this.gui.setScreen(new MainMenuScreen(Client.getInstance()));
+        this.gui.setScreen(new SplashScreen(Client.getInstance()));
 
         this.musicManager.play(MusicType.MENU);
         // this.gui.setScreen(new SaveSlotScreen(Client.getInstance()));

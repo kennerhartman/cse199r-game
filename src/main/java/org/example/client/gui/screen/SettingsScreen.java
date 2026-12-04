@@ -8,6 +8,10 @@ import org.example.client.gui.widgets.BorderWidget;
 import org.example.client.gui.widgets.SliderWidget;
 import org.example.client.gui.widgets.TextWidget;
 import org.example.client.gui.widgets.DynamicTextWidget;
+import com.raylib.Colors;
+import com.raylib.Raylib;
+import org.example.client.gui.GuiGraphics;
+import org.example.client.gui.screen.gameplay.PauseScreen;
 
 public class SettingsScreen extends Screen {
 
@@ -131,5 +135,17 @@ public class SettingsScreen extends Screen {
                         borderHeight
                 )
         );
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics graphics) {
+        if (this.previousScreen instanceof PauseScreen) {
+            graphics.rectangle(
+                    0, 0,
+                    this.width,
+                    this.height,
+                    Raylib.Fade(Colors.BLACK, 0.75f)
+            );
+        }
     }
 }
