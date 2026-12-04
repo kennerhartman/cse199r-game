@@ -72,6 +72,18 @@ public class LoadSaveSlotScreen extends Screen {
                 )
         );
 
+        this.addElement(
+                new ButtonWidget(
+                        "Settings",
+                        75,
+                        15,
+                        110,
+                        40,
+                        () -> this.client.gui.setScreen(
+                                new SettingsScreen(this.client, this)
+                        )
+                )
+        );
         this.client.musicManager.play(MusicType.MENU);
     }
 

@@ -7,6 +7,7 @@ import org.example.client.gui.GuiGraphics;
 import org.example.client.gui.screen.MainMenuScreen;
 import org.example.client.gui.screen.Screen;
 import org.example.client.gui.widgets.ButtonWidget;
+import org.example.client.gui.screen.SettingsScreen;
 
 import com.raylib.Colors;
 import com.raylib.Raylib;
@@ -23,19 +24,68 @@ public class PauseScreen extends Screen {
         super(client);
     }
 
+
     @Override
     public void init() {
         int x = this.width / 2 - BUTTON_WIDTH / 2;
-        int y = this.height / 2 - (3 * BUTTON_HEIGHT + 2 * BUTTON_GAP) / 2;
 
-        this.addElement(new ButtonWidget("Resume", x, y, BUTTON_WIDTH, BUTTON_HEIGHT, this::resume));
+        // Center four buttons vertically
+        int buttonCount = 4;
+        int totalHeight = buttonCount * BUTTON_HEIGHT
+                + (buttonCount - 1) * BUTTON_GAP;
 
+        int y = this.height / 2 - totalHeight / 2;
+
+        // Resume
+        this.addElement(
+                new ButtonWidget(
+                        "Resume",
+                        x, y,
+                        BUTTON_WIDTH,
+                        BUTTON_HEIGHT,
+                        this::resume
+                )
+        );
+
+        // Save
         y += BUTTON_HEIGHT + BUTTON_GAP;
-        this.addElement(new ButtonWidget("Save", x, y, BUTTON_WIDTH, BUTTON_HEIGHT, this::save));
+        this.addElement(
+                new ButtonWidget(
+                        "Save",
+                        x, y,
+                        BUTTON_WIDTH,
+                        BUTTON_HEIGHT,
+                        this::save
+                )
+        );
 
+        // Settings
         y += BUTTON_HEIGHT + BUTTON_GAP;
-        this.addElement(new ButtonWidget("Save & Exit", x, y, BUTTON_WIDTH, BUTTON_HEIGHT, this::saveAndExit));
+        this.addElement(
+                new ButtonWidget(
+                        "Settings",
+                        x, y,
+                        BUTTON_WIDTH,
+                        BUTTON_HEIGHT,
+                        () -> this.client.gui.setScreen(
+                                new SettingsScreen(this.client, this)
+                        )
+                )
+        );
+
+        // Save & Exit
+        y += BUTTON_HEIGHT + BUTTON_GAP;
+        this.addElement(
+                new ButtonWidget(
+                        "Save & Exit",
+                        x, y,
+                        BUTTON_WIDTH,
+                        BUTTON_HEIGHT,
+                        this::saveAndExit
+                )
+        );
     }
+
 
     @Override
     public void keyPressed(int keyCode) {
@@ -70,7 +120,9 @@ public class PauseScreen extends Screen {
         graphics.rectangle(0, 0, this.width, this.height, Raylib.Fade(Colors.BLACK, 0.75f));
 
         String title = "Paused";
-        int titleY = this.height / 2 - (3 * BUTTON_HEIGHT + 2 * BUTTON_GAP) / 2 - 40;
+        int totalHeight = 4 * BUTTON_HEIGHT + 3 * BUTTON_GAP;
+
+        int titleY = this.height / 2 - totalHeight / 2 - 40;
         graphics.text(title, this.width / 2 - GuiGraphics.getTextWidth(title) / 2, titleY, Colors.WHITE);
     }
 
@@ -79,7 +131,9 @@ public class PauseScreen extends Screen {
         super.render(graphics, mouseX, mouseY);
 
         if (!this.status.isEmpty()) {
-            int statusY = this.height / 2 + (3 * BUTTON_HEIGHT + 2 * BUTTON_GAP) / 2 + 20;
+            int totalHeight = 4 * BUTTON_HEIGHT + 3 * BUTTON_GAP;
+
+            int statusY = this.height / 2 + totalHeight / 2 + 20;
             graphics.text(this.status, this.width / 2 - GuiGraphics.getTextWidth(this.status) / 2, statusY, Colors.WHITE);
         }
     }
