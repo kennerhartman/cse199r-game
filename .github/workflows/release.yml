@@ -8,7 +8,7 @@ name: Release
 #     https://github.com/<owner>/<repo>/releases/download/launcher/launcher.jar
 #
 # The version comes from game_version in gradle.properties on master; bump it before
-# releasing. The launcher release notes come from CHANGES.md on master.
+# releasing. The launcher release notes come from CHANGELOG.md on master.
 #
 # Manual only: Actions tab -> Release -> "Run workflow". GitHub only lets people
 # with write access to the repository run workflow_dispatch workflows.
@@ -68,10 +68,10 @@ jobs:
             exit 1
           fi
 
-      - name: Check CHANGES.md
+      - name: Check CHANGELOG.md
         run: |
-          if [[ ! -s CHANGES.md ]]; then
-            echo "::error::CHANGES.md is missing or empty; it is used as the launcher's release notes."
+          if [[ ! -s CHANGELOG.md ]]; then
+            echo "::error::CHANGELOG.md is missing or empty; it is used as the launcher's release notes."
             exit 1
           fi
 
@@ -116,13 +116,13 @@ jobs:
         run: |
           if gh release view launcher > /dev/null 2>&1; then
             gh release upload launcher build/libs/launcher.jar --clobber
-            gh release edit launcher --notes-file CHANGES.md
+            gh release edit launcher --notes-file CHANGELOG.md
           else
             # Kept as a pre-release so it is never the "Latest" release the launcher installs from.
             gh release create launcher build/libs/launcher.jar \
               --target "$(git rev-parse HEAD)" \
               --title "Launcher" \
-              --notes-file CHANGES.md \
+              --notes-file CHANGELOG.md \
               --prerelease \
               --latest=false
           fi
