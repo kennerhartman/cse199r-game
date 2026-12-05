@@ -2,13 +2,11 @@
 
 *A deck-building adventure where every card counts!*
 
-[TODO: Add game logo or screenshot]
+[Hero of The Draw Logo](src/main/resources/splash.png)
 
 **Hero of the Draw** is a Java-based, card-battling roguelike developed by Kenner Hartman and Talia Olsen.
 
 Build your deck, battle enemies, and navigate encounters as you progress through your adventure!
-
-[TODO: Add a sentence about any unique gameplay mechanics.]
 
 ## Table of Contents
 
@@ -24,13 +22,13 @@ Build your deck, battle enemies, and navigate encounters as you progress through
 
 ## Installation
 
-[TODO: Add link to the latest game release.]
+You can see the Releases [here](https://github.com/kennerhartman/cse199r-game/releases)
 
 1. Download the latest version of Hero of the Draw.
-2. [TODO: Explain how to extract or install the game.]
-3. [TODO: Explain how to launch the game.]
+2. Select the package for your OS (Currently available on Mac and Windows only)
+3. Run the HeroOfTheDraw.exe to open launcher, check for updates and install latest version of the game
 
-**Requirements:** [TODO: Java version, supported operating systems, etc.]
+Newest Launcher as of 2026-12-04 [here](https://github.com/kennerhartman/cse199r-game/releases/tag/launcher)
 
 ---
 
