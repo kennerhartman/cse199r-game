@@ -2,7 +2,7 @@
 
 *A deck-building adventure where every card counts!*
 
-[Hero of The Draw Logo](src/main/resources/splash.png)
+![Hero of The Draw Logo](https://github.com/kennerhartman/cse199r-game/blob/7f2a703e346b42906571d4cf30dd1fe6a8c0c479/src/main/resources/splash.png)
 
 **Hero of the Draw** is a Java-based, card-battling roguelike developed by Kenner Hartman and Talia Olsen.
 
