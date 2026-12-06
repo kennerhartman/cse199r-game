@@ -216,7 +216,7 @@ def registerLauncherPackage(String taskName, String osName, boolean onThisOs, St
             delete dest
         }
 
-        commandLine(
+        def arguments = [
                 jpackage,
                 '--type', 'app-image',
                 '--name', 'HeroOfTheDraw',
@@ -227,7 +227,27 @@ def registerLauncherPackage(String taskName, String osName, boolean onThisOs, St
                 // The game (run with this runtime) also needs these: raylib uses jdk.unsupported.
                 '--add-modules', 'java.se,jdk.zipfs,jdk.unsupported,jdk.crypto.ec',
                 '--jlink-options', '--strip-debug --no-man-pages --no-header-files'
-        )
+        ]
+
+        // macOS: sign with a Developer ID when MAC_SIGN_IDENTITY is set (e.g.
+        // "Developer ID Application: Your Name (TEAMID)"), so the app can be notarized and
+        // opens without Gatekeeper blocking it. MAC_SIGN_KEYCHAIN optionally names the keychain
+        // holding the certificate. Unset: jpackage's ad-hoc signature, fine for local testing.
+        def signIdentity = System.getenv('MAC_SIGN_IDENTITY')
+        if (osName == 'macOS' && signIdentity) {
+            arguments += [
+                    '--mac-sign',
+                    '--mac-app-image-sign-identity', signIdentity,
+                    '--mac-entitlements', rootProject.file('packaging/macos/entitlements.plist').path
+            ]
+
+            def keychain = System.getenv('MAC_SIGN_KEYCHAIN')
+            if (keychain) {
+                arguments += ['--mac-signing-keychain', keychain]
+            }
+        }
+
+        commandLine(arguments)
     }
 }
 
