@@ -52,6 +52,10 @@ def ideJvmArgs = OperatingSystem.current().isMacOsX()
         ? "-Dhotd.dev=true -XstartOnFirstThread"
         : "-Dhotd.dev=true"
 
+test {
+    systemProperty 'hotd.dev', 'true'
+}
+
 idea {
     project {
         settings {

@@ -43,5 +43,7 @@ public class Registries {
                 loader.populate(key, dataRegistry);
             }
         });
+
+        loader.populateCustomCards(CARDS);
     }
 }

@@ -68,4 +68,12 @@ public final class GamePaths {
 
         return getDataDirectory().resolve("saves");
     }
+
+    public static Path getCustomCardsDirectory() {
+        if (isDevMode()) {
+            return Path.of(System.getProperty("user.dir"), "custom_cards/custom");
+        }
+
+        return getDataDirectory().resolve("custom_cards/custom");
+    }
 }
