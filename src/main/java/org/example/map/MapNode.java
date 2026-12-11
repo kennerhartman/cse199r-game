@@ -1,17 +1,11 @@
 package org.example.map;
 
-import org.example.Character.PlayerCharacter;
-import org.example.card.CardStorage;
-
-import java.util.ArrayList;
-import java.util.List;
-
 
 public class MapNode {
 //    This class is just the node links of chosen nodes.
 //    Next node is assigned when clicking a new node so that the chain is preserved
-    public String ID;
-    NodeType type;
+    private final String ID;
+    private final NodeType type;
     private String tooltip;
 
     private MapNode lastNode;

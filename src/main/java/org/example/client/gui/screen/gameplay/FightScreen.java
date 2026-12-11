@@ -3,27 +3,25 @@ package org.example.client.gui.screen.gameplay;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.example.GameLoop.Combat;
-import org.example.GameLoop.CombatAction;
-import org.example.GameLoop.CombatEvent;
-import org.example.GameLoop.CombatEventType;
-import org.example.GameLoop.CombatState;
-import org.example.card.Card;
+import org.example.loop.combat.Combat;
+import org.example.loop.combat.CombatAction;
+import org.example.loop.combat.CombatEvent;
+import org.example.loop.combat.CombatEventType;
+import org.example.loop.combat.CombatState;
+import org.example.loop.card.Card;
 import org.example.client.Client;
 import org.example.client.audio.MusicManager;
 import org.example.client.gui.GuiGraphics;
 import org.example.client.gui.screen.MainMenuScreen;
-import org.example.client.gui.widgets.AbstractWidget;
 import org.example.client.gui.widgets.ButtonWidget;
 import org.example.client.gui.widgets.HandCardWidget;
 import org.example.client.gui.widgets.PileWidget;
 import org.example.client.texture.AnimationType;
 import org.example.client.texture.CharacterAnimationFactory;
 import org.example.client.texture.CharacterAnimator;
-import org.example.enemies.Enemy;
-import org.example.map.Encounter;
+import org.example.loop.enemy.Enemy;
+import org.example.loop.encounter.Encounter;
 import org.example.map.MapNode;
-import org.example.util.Identifier;
 
 import com.raylib.Colors;
 import com.raylib.Raylib;
@@ -81,7 +79,7 @@ public class FightScreen extends EncounterScreen {
         this.shownEnemyHp = this.enemy.getHealth();
         this.enemyMaxHealth = this.enemy.getHealth();
 
-        this.playerAnimator = CharacterAnimationFactory.create(client.spriteManager, this.player.spriteId);
+        this.playerAnimator = CharacterAnimationFactory.create(client.spriteManager, this.player.getSpriteId());
     }
 
     @Override
@@ -126,7 +124,7 @@ public class FightScreen extends EncounterScreen {
             return;
         }
 
-        List<Card> hand = this.player.deck.hand;
+        List<Card> hand = this.player.getDeck().getHand();
         int count = hand.size();
 
         int sideSpace = PILE_WIDTH + CARD_SPACING * 2;
@@ -137,7 +135,7 @@ public class FightScreen extends EncounterScreen {
         int startX = (this.width - totalRowWidth) / 2;
         int cardY = this.height - 160;
 
-        this.addElement(new PileWidget("Draw", this.player.deck.drawPile.size(),
+        this.addElement(new PileWidget("Draw", this.player.getDeck().getDrawPile().size(),
                 startX - CARD_SPACING * 2 - PILE_WIDTH, cardY, PILE_WIDTH, CARD_HEIGHT));
 
         List<CombatAction> queue = this.combat.getQueuedActions();
@@ -163,7 +161,7 @@ public class FightScreen extends EncounterScreen {
         this.addElement(
                 new PileWidget(
                         "Discard",
-                        this.player.deck.discard.size(),
+                        this.player.getDeck().getDiscardPile().size(),
                         startX + totalRowWidth + CARD_SPACING * 2,
                         cardY,
                         PILE_WIDTH,
@@ -295,13 +293,13 @@ public class FightScreen extends EncounterScreen {
 
     private void won() {
         this.player.addCurrency(this.enemy.getCoins());
-        this.player.deck.returnAllToDrawPile();
+        this.player.getDeck().returnAllToDrawPile();
 
         this.client.gui.setScreen(new GameScreen(this.client));
     }
 
     private void exitToMainMenu() {
-        this.player.deck.returnAllToDrawPile();
+        this.player.getDeck().returnAllToDrawPile();
 
         this.client.mapManager = null;
         this.client.mapRenderer = null;
@@ -447,7 +445,7 @@ public class FightScreen extends EncounterScreen {
         this.renderFighter(
                 graphics,
                 this.playerBoxX,
-                this.player.name,
+                this.player.getName(),
                 (x, y) -> this.playerAnimator.render(
                         x + BOX_SIZE / 2 - (int) (SPRITE_FEET_X * SPRITE_SCALE),
                         y + BOX_SIZE - (int) (SPRITE_FEET_Y * SPRITE_SCALE),

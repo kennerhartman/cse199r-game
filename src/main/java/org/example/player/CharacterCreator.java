@@ -1,10 +1,8 @@
-package org.example.GameLoop;
+package org.example.player;
 
-import org.example.Character.GameSaveData;
-import org.example.Character.PlayerCharacter;
-import org.example.Player.Player;
-import org.example.card.Card;
-import org.example.card.CardStorage;
+import org.example.core.save.GameSaveData;
+import org.example.loop.card.Card;
+import org.example.loop.card.CardStorage;
 import org.example.map.MapManager;
 
 import java.util.Arrays;

@@ -1,10 +1,9 @@
 package org.example.client.gui.screen.gameplay;
 
-import org.example.Character.PlayerCharacter;
-import org.example.Player.Player;
+import org.example.player.PlayerCharacter;
 import org.example.client.Client;
 import org.example.client.gui.screen.Screen;
-import org.example.map.Encounter;
+import org.example.loop.encounter.Encounter;
 
 public abstract class EncounterScreen extends Screen {
     protected final PlayerCharacter player;

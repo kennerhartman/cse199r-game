@@ -1,7 +1,7 @@
 package org.example.client.gui.screen.overlay;
 
-import org.example.Character.GameSaveData;
-import org.example.GameLoop.SaveSystem;
+import org.example.core.save.GameSaveData;
+import org.example.core.save.SaveSystem;
 import org.example.client.Client;
 import org.example.client.gui.GuiGraphics;
 import org.example.client.gui.screen.MainMenuScreen;

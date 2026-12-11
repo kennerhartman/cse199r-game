@@ -4,11 +4,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-import org.example.Character.GameSaveData;
-import org.example.card.Card;
-import org.example.card.Cards;
+import org.example.core.save.GameSaveData;
+import org.example.loop.card.Card;
+import org.example.loop.card.Cards;
 import org.example.client.Client;
-import org.example.client.audio.MusicManager;
 import org.example.client.audio.MusicManager.MusicType;
 import org.example.client.gui.widgets.ButtonWidget;
 import org.example.client.gui.widgets.CardWidget;

@@ -1,6 +1,6 @@
-package org.example.card;
+package org.example.loop.card;
 
-import org.example.Character.PlayerCharacter;
+import org.example.player.PlayerCharacter;
 
 import org.example.core.serializer.Codec;
 import org.example.core.serializer.RecordCodecBuilder;
@@ -27,7 +27,7 @@ public class AbilityCard extends Card {
     /**
      * The base value is Ability card specific, and is used to set the default stat value of a character on creation.
      */
-    int base = 0;
+    private final int base;
 
     public AbilityCard(String name, String description, CardStat stat, int price, int bonus, int drawCardsAmount, int base) {
         super(name, description, stat, price, bonus, drawCardsAmount);
@@ -77,6 +77,6 @@ public class AbilityCard extends Card {
     // Sets a playercharacter's stat to the base value of the ability card
     public void instantEffect(PlayerCharacter character) {
         character.permaChangeStat(this.stat.toString(), this.base);
-        System.out.println(character.name + "'s " + this.stat + " has been changed to "+ character.getStat(this.stat.toString()));
+        System.out.println(character.getName() + "'s " + this.stat + " has been changed to "+ character.getStat(this.stat.toString()));
     }
 }

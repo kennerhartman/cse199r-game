@@ -1,8 +1,8 @@
-package org.example.GameLoop;
+package org.example.core.save;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import org.example.Character.GameSaveData;
+
 import org.example.client.GamePaths;
 
 import java.io.IOException;

@@ -1,17 +1,13 @@
 package org.example.core.registry.loader;
 
-import java.io.File;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
-import org.example.card.Card;
+import org.example.loop.card.Card;
 import org.example.client.GamePaths;
 import org.example.core.registry.DataRegistry;
 import org.example.core.registry.Registry;

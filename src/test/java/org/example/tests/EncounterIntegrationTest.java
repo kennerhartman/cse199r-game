@@ -1,14 +1,14 @@
 
 package org.example.tests;
 
-import org.example.Character.PlayerCharacter;
-import org.example.GameLoop.Combat;
-import org.example.GameLoop.CombatAction;
-import org.example.GameLoop.CombatState;
-import org.example.Player.Player;
-import org.example.card.ActionCard;
-import org.example.card.Card;
-import org.example.map.Encounter;
+import org.example.player.PlayerCharacter;
+import org.example.loop.combat.Combat;
+import org.example.loop.combat.CombatAction;
+import org.example.loop.combat.CombatState;
+import org.example.player.Player;
+import org.example.loop.card.ActionCard;
+import org.example.loop.card.Card;
+import org.example.loop.encounter.Encounter;
 import org.example.map.MapManager;
 import org.example.map.MapNode;
 
@@ -34,7 +34,7 @@ public class EncounterIntegrationTest {
                 0
         );
 
-        player.deck.drawPile.add(attackCard);
+        player.getDeck().getDrawPile().add(attackCard);
 
         // Find the first available combat node.
         MapNode combatNode = null;

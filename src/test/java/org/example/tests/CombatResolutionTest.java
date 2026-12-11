@@ -1,11 +1,15 @@
 package org.example.tests;
 
-import org.example.Character.PlayerCharacter;
-import org.example.GameLoop.*;
-import org.example.Player.Player;
-import org.example.card.ActionCard;
-import org.example.card.Card;
-import org.example.enemies.Enemy;
+import org.example.loop.combat.Combat;
+import org.example.loop.combat.CombatAction;
+import org.example.loop.combat.CombatEvent;
+import org.example.loop.combat.CombatEventType;
+import org.example.loop.combat.CombatState;
+import org.example.player.PlayerCharacter;
+import org.example.player.Player;
+import org.example.loop.card.ActionCard;
+import org.example.loop.card.Card;
+import org.example.loop.enemy.Enemy;
 import org.example.map.MapNode;
 
 public class CombatResolutionTest {
@@ -93,7 +97,7 @@ public class CombatResolutionTest {
         ActionCard attackCard =
                 createCard("Power Strike", Card.CardStat.ATTACK, 3);
 
-        player.deck.drawPile.add(attackCard);
+        player.getDeck().getDrawPile().add(attackCard);
 
         combat.startCombat();
 
@@ -128,7 +132,7 @@ public class CombatResolutionTest {
         ActionCard healCard =
                 createCard("Healing Potion", Card.CardStat.HEALTH, 4);
 
-        player.deck.drawPile.add(healCard);
+        player.getDeck().getDrawPile().add(healCard);
 
         combat.startCombat();
 
@@ -168,12 +172,12 @@ public class CombatResolutionTest {
                 createCard("Attack", Card.CardStat.ATTACK, 1);
 
         // Add the card we're testing.
-        player.deck.drawPile.add(attackCard);
+        player.getDeck().getDrawPile().add(attackCard);
 
         // Add enough other cards so that the discard pile
         // won't need to be reshuffled on the next turn.
         for (int i = 0; i < 10; i++) {
-            player.deck.drawPile.add(
+            player.getDeck().getDrawPile().add(
                     createCard(
                             "Filler " + i,
                             Card.CardStat.HEALTH,
@@ -187,7 +191,7 @@ public class CombatResolutionTest {
         // Confirm the card is initially in the hand.
         check(
                 "Attack card starts in hand",
-                player.deck.hand.contains(attackCard)
+                player.getDeck().getHand().contains(attackCard)
         );
 
         boolean queued = combat.queueAction(
@@ -202,12 +206,12 @@ public class CombatResolutionTest {
         // the played Attack card should remain discarded.
         check(
                 "Played card removed from hand",
-                !player.deck.hand.contains(attackCard)
+                !player.getDeck().getHand().contains(attackCard)
         );
 
         check(
                 "Played card moved to discard",
-                player.deck.discard.contains(attackCard)
+                player.getDeck().getDiscardPile().contains(attackCard)
         );
     }
 
@@ -250,7 +254,7 @@ public class CombatResolutionTest {
         ActionCard attackCard =
                 createCard("Finishing Blow", Card.CardStat.ATTACK, 100);
 
-        player.deck.drawPile.add(attackCard);
+        player.getDeck().getDrawPile().add(attackCard);
 
         combat.startCombat();
 
@@ -310,10 +314,10 @@ public class CombatResolutionTest {
                 createCard("Saved Card", Card.CardStat.ATTACK, 1);
 
         // Add enough cards to fill the hand.
-        player.deck.drawPile.add(savedCard);
+        player.getDeck().getDrawPile().add(savedCard);
 
         for (int i = 0; i < 4; i++) {
-            player.deck.drawPile.add(
+            player.getDeck().getDrawPile().add(
                     createCard("Extra " + i, Card.CardStat.HEALTH, 1)
             );
         }
@@ -324,7 +328,7 @@ public class CombatResolutionTest {
 
         check(
                 "Unplayed card remains in hand",
-                player.deck.hand.contains(savedCard)
+                player.getDeck().getHand().contains(savedCard)
         );
     }
 
@@ -365,7 +369,7 @@ public class CombatResolutionTest {
         ActionCard attackCard =
                 createCard("Attack", Card.CardStat.ATTACK, 3);
 
-        player.deck.drawPile.add(attackCard);
+        player.getDeck().getDrawPile().add(attackCard);
 
         combat.startCombat();
 

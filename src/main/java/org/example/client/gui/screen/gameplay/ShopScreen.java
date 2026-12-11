@@ -2,8 +2,8 @@ package org.example.client.gui.screen.gameplay;
 
 import java.util.List;
 
-import org.example.card.Card;
-import org.example.card.CardStorage;
+import org.example.loop.card.Card;
+import org.example.loop.card.CardStorage;
 import org.example.client.Client;
 import org.example.client.audio.MusicManager;
 import org.example.client.audio.SoundManager.SoundType;
@@ -47,14 +47,14 @@ public class ShopScreen extends EncounterScreen {
         super(client);
 
         this.shop = this.client.cardStorage;
-        this.playerAnimator = CharacterAnimationFactory.create(client.spriteManager, this.player.spriteId);
+        this.playerAnimator = CharacterAnimationFactory.create(client.spriteManager, this.player.getSpriteId());
     }
 
     @Override
     public void init() {
         this.client.musicManager.enterContext(MusicManager.MusicContext.SHOP);
 
-        List<Card> cards = this.shop.StoreCards;
+        List<Card> cards = this.shop.getStoreCards();
         int count = cards.size();
 
         int sideSpace = PILE_WIDTH + CARD_SPACING * 3;
@@ -91,7 +91,7 @@ public class ShopScreen extends EncounterScreen {
     }
 
     private int deckSize() {
-        return this.player.deck.drawPile.size() + this.player.deck.hand.size() + this.player.deck.discard.size();
+        return this.player.getDeck().getDrawPile().size() + this.player.getDeck().getHand().size() + this.player.getDeck().getDiscardPile().size();
     }
 
     @Override
@@ -120,7 +120,7 @@ public class ShopScreen extends EncounterScreen {
     }
 
     private void renderPlayer(GuiGraphics graphics) {
-        this.centeredText(graphics, this.player.name, PLAYER_CENTER_X, 52, 18, Colors.WHITE);
+        this.centeredText(graphics, this.player.getName(), PLAYER_CENTER_X, 52, 18, Colors.WHITE);
 
         this.playerAnimator.render(
                 PLAYER_CENTER_X - (int) (SPRITE_FEET_X * SPRITE_SCALE),
@@ -150,7 +150,7 @@ public class ShopScreen extends EncounterScreen {
         Card card = this.hoveredCard();
 
         if (card == null) {
-            String hint = this.shop.StoreCards.isEmpty() ? "Sold out!" : "Hover over a card to see what it does. Click to buy.";
+            String hint = this.shop.getStoreCards().isEmpty() ? "Sold out!" : "Hover over a card to see what it does. Click to buy.";
 
             this.centeredText(graphics, hint, centerX, centerY - 8, 16, Colors.LIGHTGRAY);
             return;
@@ -221,8 +221,8 @@ public class ShopScreen extends EncounterScreen {
             return;
         }
 
-        this.player.deck.addCard(card);
-        this.shop.StoreCards.remove(card);
+        this.player.getDeck().addCard(card);
+        this.shop.getStoreCards().remove(card);
 
         this.client.soundManager.play(SoundType.PURCHASE);
         this.showMessage("Bought " + card.getName() + "!", Colors.GREEN);

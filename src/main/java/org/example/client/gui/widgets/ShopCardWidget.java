@@ -1,6 +1,6 @@
 package org.example.client.gui.widgets;
 
-import org.example.card.Card;
+import org.example.loop.card.Card;
 import org.example.client.gui.GuiGraphics;
 
 import com.raylib.Colors;

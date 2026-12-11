@@ -2,7 +2,7 @@ package org.example;
 
 import java.util.Map;
 
-import org.example.card.Card;
+import org.example.loop.card.Card;
 import org.example.core.registries.Registries;
 import org.example.util.Identifier;
 

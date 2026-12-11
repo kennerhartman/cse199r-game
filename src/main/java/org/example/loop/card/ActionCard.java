@@ -1,8 +1,8 @@
-package org.example.card;
+package org.example.loop.card;
 
-import org.example.Character.PlayerCharacter;
+import org.example.player.PlayerCharacter;
 
-import org.example.GameLoop.Combat;
+import org.example.loop.combat.Combat;
 import org.example.core.serializer.Codec;
 import org.example.core.serializer.RecordCodecBuilder;
 
@@ -18,8 +18,6 @@ public class ActionCard extends Card {
                     Codec.INT.fieldOf("draw_cards_amount").forGetter(Card::getDrawCardsAmount)
             ).apply(ActionCard::new)
     );
-
-    int price;
 
     public ActionCard(String name, String description, CardStat stat, int bonus, int drawCardsAmount) {
         super(name, description, stat, 0, bonus, drawCardsAmount);
@@ -50,7 +48,7 @@ public class ActionCard extends Card {
             case HEALTH -> {
                 character.heal(bonus);
                 System.out.println(
-                        character.name + " healed for " + bonus
+                        character.getName() + " healed for " + bonus
                 );
             }
 
@@ -86,7 +84,7 @@ public class ActionCard extends Card {
         switch (stat) {
             case STRENGTH -> {
                 for (int i = 0; i < bonus; i++) {
-                    if (!character.deck.draw()) {
+                    if (!character.getDeck().draw()) {
                         break;
                     }
                 }

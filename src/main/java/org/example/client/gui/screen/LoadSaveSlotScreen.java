@@ -1,20 +1,15 @@
 package org.example.client.gui.screen;
 
-import java.awt.event.KeyEvent;
-
-import org.example.Character.GameSaveData;
-import org.example.Character.PlayerCharacter;
-import org.example.GameLoop.LoadSystem;
-import org.example.GameLoop.SaveSystem;
-import org.example.card.CardStorage;
+import org.example.core.save.GameSaveData;
+import org.example.player.PlayerCharacter;
+import org.example.core.save.LoadSystem;
+import org.example.core.save.SaveSystem;
+import org.example.loop.card.CardStorage;
 import org.example.client.Client;
-import org.example.client.audio.MusicManager;
 import org.example.client.audio.MusicManager.MusicType;
 import org.example.client.gui.GuiGraphics;
 import org.example.client.gui.screen.gameplay.GameScreen;
-import org.example.client.gui.screen.gameplay.ShopScreen;
 import org.example.client.gui.screen.overlay.ConfirmationOverlay;
-import org.example.client.gui.transition.FadeOutTransition;
 import org.example.client.gui.widgets.ButtonWidget;
 import org.example.client.map.MapInputHandler;
 import org.example.client.map.MapView;

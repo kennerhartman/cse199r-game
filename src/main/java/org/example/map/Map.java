@@ -7,7 +7,7 @@ import org.example.core.serializer.Codec;
 import org.example.core.serializer.RecordCodecBuilder;
 
 public class Map {
-    public List<Space> spaces;
+    private final List<Space> spaces;
 
     public static final Codec<Map> CODEC = RecordCodecBuilder.create(instance ->
         instance.group(

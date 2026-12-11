@@ -3,7 +3,7 @@ package org.example.core.registries;
 import java.util.HashMap;
 import java.util.function.Supplier;
 
-import org.example.card.Card;
+import org.example.loop.card.Card;
 import org.example.core.registry.DataRegistry;
 import org.example.core.registry.Registry;
 import org.example.core.registry.RegistryKeys;

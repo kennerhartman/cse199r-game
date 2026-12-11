@@ -1,6 +1,7 @@
 package org.example.map;
 
-import org.example.Character.PlayerCharacter;
+import org.example.loop.encounter.Encounter;
+import org.example.player.PlayerCharacter;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -77,7 +78,7 @@ public class MapManager {
 
         Client client = Client.getInstance();
 
-        switch (chosenNode.type) {
+        switch (chosenNode.getType()) {
             case SHOP:
                 openShop(client);
 
@@ -105,7 +106,7 @@ public class MapManager {
 
         Client client = Client.getInstance();
 
-        switch (chosenNode.type) {
+        switch (chosenNode.getType()) {
             case SHOP:
                 openShop(client);
                 break;
@@ -133,7 +134,7 @@ public class MapManager {
 
     private void openShop(Client client){
         if (this.stockedShopNode != this.currentNode){
-            client.cardStorage.StoreCards.clear();
+            client.cardStorage.getStoreCards().clear();
 
             new Encounter().createShop(client.cardStorage);
 
