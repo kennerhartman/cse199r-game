@@ -2,6 +2,15 @@ package org.example.client.texture;
 
 public class CharacterAnimationFactory {
 
+    /**
+     * Creates the animator for a character's sprite.
+     *
+     * @param spriteId the id picked on the character creation screen; unknown ids use the knight.
+     */
+    public static CharacterAnimator create(SpriteManager manager, String spriteId) {
+        return "orc".equals(spriteId) ? createOrc(manager) : createKnight(manager);
+    }
+
     public static CharacterAnimator createKnight(SpriteManager manager) {
         CharacterAnimator animator = new CharacterAnimator();
 
