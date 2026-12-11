@@ -3,23 +3,25 @@ package org.example.client.gui.screen.gameplay;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.example.GameLoop.Combat;
-import org.example.GameLoop.CombatAction;
-import org.example.GameLoop.CombatEvent;
-import org.example.GameLoop.CombatState;
-import org.example.card.Card;
+import org.example.loop.combat.Combat;
+import org.example.loop.combat.CombatAction;
+import org.example.loop.combat.CombatEvent;
+import org.example.loop.combat.CombatEventType;
+import org.example.loop.combat.CombatState;
+import org.example.loop.card.Card;
 import org.example.client.Client;
 import org.example.client.audio.MusicManager;
 import org.example.client.gui.GuiGraphics;
 import org.example.client.gui.screen.MainMenuScreen;
-import org.example.client.gui.widgets.AbstractWidget;
 import org.example.client.gui.widgets.ButtonWidget;
 import org.example.client.gui.widgets.HandCardWidget;
 import org.example.client.gui.widgets.PileWidget;
-import org.example.enemies.Enemy;
-import org.example.map.Encounter;
+import org.example.client.texture.AnimationType;
+import org.example.client.texture.CharacterAnimationFactory;
+import org.example.client.texture.CharacterAnimator;
+import org.example.loop.enemy.Enemy;
+import org.example.loop.encounter.Encounter;
 import org.example.map.MapNode;
-import org.example.util.Identifier;
 
 import com.raylib.Colors;
 import com.raylib.Raylib;
@@ -31,12 +33,15 @@ public class FightScreen extends EncounterScreen {
     private static final int PILE_WIDTH = 90;
 
     private static final float EVENT_INTERVAL = 0.6f;
+    /** Longer than the longest attack animation, so the enemy's hit doesn't cut it off. */
+    private static final float PLAYER_ATTACK_INTERVAL = 0.8f;
     private static final float FLOAT_LIFETIME = 1.0f;
     private static final float HIT_FLASH_TIME = 0.25f;
 
     private final Combat combat;
     private final Enemy enemy;
     private final int enemyMaxHealth;
+    private final CharacterAnimator playerAnimator;
 
     private int shownPlayerHp;
     private int shownEnemyHp;
@@ -55,6 +60,11 @@ public class FightScreen extends EncounterScreen {
     private int enemyBoxX;
     private static final int BOX_SIZE = 100;
 
+    private static final float SPRITE_SCALE = 4f;
+    /** Where the character's feet are inside a 100x100 sprite frame. */
+    private static final int SPRITE_FEET_X = 50;
+    private static final int SPRITE_FEET_Y = 60;
+
     public FightScreen(Client client, Encounter encounter) {
         super(client, encounter);
 
@@ -68,6 +78,8 @@ public class FightScreen extends EncounterScreen {
         this.shownPlayerHp = this.player.getCurrentHealth();
         this.shownEnemyHp = this.enemy.getHealth();
         this.enemyMaxHealth = this.enemy.getHealth();
+
+        this.playerAnimator = CharacterAnimationFactory.create(client.spriteManager, this.player.getSpriteId());
     }
 
     @Override
@@ -112,7 +124,7 @@ public class FightScreen extends EncounterScreen {
             return;
         }
 
-        List<Card> hand = this.player.deck.hand;
+        List<Card> hand = this.player.getDeck().getHand();
         int count = hand.size();
 
         int sideSpace = PILE_WIDTH + CARD_SPACING * 2;
@@ -123,7 +135,7 @@ public class FightScreen extends EncounterScreen {
         int startX = (this.width - totalRowWidth) / 2;
         int cardY = this.height - 160;
 
-        this.addElement(new PileWidget("Draw", this.player.deck.drawPile.size(),
+        this.addElement(new PileWidget("Draw", this.player.getDeck().getDrawPile().size(),
                 startX - CARD_SPACING * 2 - PILE_WIDTH, cardY, PILE_WIDTH, CARD_HEIGHT));
 
         List<CombatAction> queue = this.combat.getQueuedActions();
@@ -149,7 +161,7 @@ public class FightScreen extends EncounterScreen {
         this.addElement(
                 new PileWidget(
                         "Discard",
-                        this.player.deck.discard.size(),
+                        this.player.getDeck().getDiscardPile().size(),
                         startX + totalRowWidth + CARD_SPACING * 2,
                         cardY,
                         PILE_WIDTH,
@@ -281,13 +293,13 @@ public class FightScreen extends EncounterScreen {
 
     private void won() {
         this.player.addCurrency(this.enemy.getCoins());
-        this.player.deck.returnAllToDrawPile();
+        this.player.getDeck().returnAllToDrawPile();
 
         this.client.gui.setScreen(new GameScreen(this.client));
     }
 
     private void exitToMainMenu() {
-        this.player.deck.returnAllToDrawPile();
+        this.player.getDeck().returnAllToDrawPile();
 
         this.client.mapManager = null;
         this.client.mapRenderer = null;
@@ -308,7 +320,7 @@ public class FightScreen extends EncounterScreen {
 
         for (CombatEvent event : events) {
             this.pendingEvents.add(new PendingEvent(event, delay));
-            delay += EVENT_INTERVAL;
+            delay += event.getType() == CombatEventType.PLAYER_ATTACK ? PLAYER_ATTACK_INTERVAL : EVENT_INTERVAL;
         }
     }
 
@@ -317,6 +329,8 @@ public class FightScreen extends EncounterScreen {
     }
 
     private void tickAnimations(float dt) {
+        this.playerAnimator.update(dt);
+
         for (PendingEvent pending : new ArrayList<>(this.pendingEvents)) {
             pending.delay -= dt;
 
@@ -349,11 +363,13 @@ public class FightScreen extends EncounterScreen {
 
         switch (event.getType()) {
             case PLAYER_ATTACK -> {
+                this.playerAnimator.playRandomAttack();
                 this.shownEnemyHp = Math.max(0, this.shownEnemyHp - event.getAmount());
                 this.enemyHitTimer = HIT_FLASH_TIME;
                 this.floatingTexts.add(new FloatingText("-" + event.getAmount(), enemyCenter, textY, Colors.RED));
             }
             case ENEMY_ATTACK -> {
+                this.playerAnimator.play(AnimationType.HURT);
                 this.shownPlayerHp = Math.max(0, this.shownPlayerHp - event.getAmount());
                 this.playerHitTimer = HIT_FLASH_TIME;
                 this.floatingTexts.add(new FloatingText("-" + event.getAmount(), playerCenter, textY, Colors.RED));
@@ -363,7 +379,13 @@ public class FightScreen extends EncounterScreen {
                 this.floatingTexts.add(new FloatingText("+" + event.getAmount(), playerCenter, textY, Colors.GREEN));
             }
             case DEATH -> {
-                int x = event.getTarget() instanceof Enemy ? enemyCenter : playerCenter;
+                boolean enemyDied = event.getTarget() instanceof Enemy;
+
+                if (!enemyDied) {
+                    this.playerAnimator.play(AnimationType.DEATH);
+                }
+
+                int x = enemyDied ? enemyCenter : playerCenter;
                 this.floatingTexts.add(new FloatingText("Defeated!", x, textY + 40, Colors.LIGHTGRAY));
             }
             case VICTORY, DEFEAT -> { }
@@ -423,8 +445,12 @@ public class FightScreen extends EncounterScreen {
         this.renderFighter(
                 graphics,
                 this.playerBoxX,
-                this.player.name,
-                Colors.SKYBLUE, // TODO: use sprite
+                this.player.getName(),
+                (x, y) -> this.playerAnimator.render(
+                        x + BOX_SIZE / 2 - (int) (SPRITE_FEET_X * SPRITE_SCALE),
+                        y + BOX_SIZE - (int) (SPRITE_FEET_Y * SPRITE_SCALE),
+                        SPRITE_SCALE
+                ),
                 this.playerHitTimer,
                 this.shownPlayerHp,
                 this.player.getMaxHealth()
@@ -446,7 +472,8 @@ public class FightScreen extends EncounterScreen {
                 graphics,
                 this.enemyBoxX,
                 boss ? "Boss" : "Enemy", // TODO: use sprite
-                boss ? Colors.PURPLE : Colors.MAROON,
+                (x, y) -> graphics.rectangle(x, y, BOX_SIZE, BOX_SIZE,
+                        this.enemyHitTimer > 0 ? Colors.WHITE : boss ? Colors.PURPLE : Colors.MAROON),
                 this.enemyHitTimer,
                 this.shownEnemyHp, enemyMax
         );
@@ -455,12 +482,12 @@ public class FightScreen extends EncounterScreen {
         this.centeredText(graphics, enemyStats, this.enemyBoxX + BOX_SIZE / 2, this.boxY + BOX_SIZE + 34, 14, Colors.LIGHTGRAY);
     }
 
-    private void renderFighter(GuiGraphics graphics, int x, String name, Raylib.Color color, float hitTimer, int hp, int maxHp) {
+    private void renderFighter(GuiGraphics graphics, int x, String name, FighterBody body, float hitTimer, int hp, int maxHp) {
         int shake = hitTimer > 0 ? (int) (Math.sin(hitTimer * 80) * 4) : 0;
 
         this.centeredText(graphics, name, x + BOX_SIZE / 2, this.boxY - 28, 18, Colors.WHITE);
 
-        graphics.rectangle(x + shake, this.boxY, BOX_SIZE, BOX_SIZE, hitTimer > 0 ? Colors.WHITE : color);
+        body.render(x + shake, this.boxY);
 
         int barY = this.boxY + BOX_SIZE + 10;
         int barX = x - 15;
@@ -577,6 +604,11 @@ public class FightScreen extends EncounterScreen {
         }
 
         return 0;
+    }
+
+    @FunctionalInterface
+    private interface FighterBody {
+        void render(int x, int y);
     }
 
     private static final class PendingEvent {

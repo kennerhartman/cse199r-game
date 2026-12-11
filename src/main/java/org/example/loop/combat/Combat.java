@@ -1,15 +1,15 @@
-package org.example.GameLoop;
+package org.example.loop.combat;
 
-import org.example.Character.PlayerCharacter;
-import org.example.card.Card;
-import org.example.enemies.Enemy;
+import org.example.player.PlayerCharacter;
+import org.example.loop.card.Card;
+import org.example.loop.enemy.Enemy;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.HashMap;
 import java.util.Map;
-import org.example.card.ActionCard;
+import org.example.loop.card.ActionCard;
 
 public class Combat {
     private List<PlayerCharacter> characters = new ArrayList<>();
@@ -43,7 +43,7 @@ public class Combat {
         queuedActions.clear();
 
         for (PlayerCharacter player : characters) {
-            player.deck.fillHand();
+            player.getDeck().fillHand();
         }
 
         state = CombatState.PLAYER_TURN;
@@ -77,7 +77,7 @@ public class Combat {
         }
 
         // Make sure the card is in the player's hand
-        if (!player.deck.hand.contains(card)) {
+        if (!player.getDeck().getHand().contains(card)) {
             return false;
         }
 
@@ -104,7 +104,7 @@ public class Combat {
         // Count available references to this exact card object
         int cardCopiesInHand = 0;
 
-        for (Card handCard : player.deck.hand) {
+        for (Card handCard : player.getDeck().getHand()) {
             if (handCard == card) {
                 cardCopiesInHand++;
             }
@@ -122,7 +122,7 @@ public class Combat {
             List<Card> drawnCards = new ArrayList<>();
 
             for (int i = 0; i < actionCard.getBonus(); i++) {
-                Card drawn = player.deck.drawCard();
+                Card drawn = player.getDeck().drawCard();
 
                 if (drawn == null) {
                     break;
@@ -279,7 +279,7 @@ public class Combat {
                 }
 
                 System.out.println(
-                        "Enemy attacks " + target.name
+                        "Enemy attacks " + target.getName()
                                 + " for " + enemy.getDamage()
                                 + " damage. HP: "
                                 + target.getCurrentHealth()
@@ -337,7 +337,7 @@ public class Combat {
 
                 int healthBefore = player.getCurrentHealth();
 
-                boolean played = player.deck.play(card, player);
+                boolean played = player.getDeck().play(card, player);
 
                 int healthAfter = player.getCurrentHealth();
 
@@ -386,7 +386,7 @@ public class Combat {
                 }
 
                 System.out.println(
-                        player.name + " attacks for "
+                        player.getName() + " attacks for "
                                 + totalDamage + " damage!"
                 );
             }
@@ -516,7 +516,7 @@ public class Combat {
 
         if (drawnCards != null) {
             for (int i = drawnCards.size() - 1; i >= 0; i--) {
-                player.deck.undoDraw(drawnCards.get(i));
+                player.getDeck().undoDraw(drawnCards.get(i));
             }
         }
 
@@ -552,7 +552,7 @@ public class Combat {
         for (PlayerCharacter player : characters) {
 
             if (player.isAlive()
-                    && player.deck.hand.size() >
+                    && player.getDeck().getHand().size() >
                     Math.max(0, player.getStat("STRENGTH"))) {
                 return true;
             }
@@ -576,13 +576,13 @@ public class Combat {
         }
 
         // Don't allow unnecessary discards.
-        if (player.deck.hand.size()
+        if (player.getDeck().getHand().size()
                 <= Math.max(0, player.getStat("STRENGTH"))) {
             return false;
         }
 
         // Discard the selected card.
-        if (!player.deck.discardFromHand(card)) {
+        if (!player.getDeck().discardFromHand(card)) {
             return false;
         }
 
@@ -601,7 +601,7 @@ public class Combat {
         for (PlayerCharacter player : characters) {
 
             if (player.isAlive()) {
-                player.deck.fillHand();
+                player.getDeck().fillHand();
             }
         }
 
@@ -624,7 +624,7 @@ public class Combat {
 
         return Math.max(
                 0,
-                player.deck.hand.size()
+                player.getDeck().getHand().size()
                         - Math.max(0, player.getStat("STRENGTH"))
         );
     }

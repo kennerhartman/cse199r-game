@@ -5,26 +5,10 @@ import static com.raylib.Raylib.KEY_NULL;
 
 import com.raylib.Raylib;
 //Pseudo game imports
-import org.example.Character.GameSaveData;
-import org.example.Character.PlayerCharacter;
-import org.example.GameLoop.Combat;
-import org.example.GameLoop.CombatAction;
-import org.example.GameLoop.LoadSystem;
-import org.example.GameLoop.SaveSystem;
-import org.example.Player.Player;
-import org.example.card.AbilityCard;
-import org.example.card.ActionCard;
-import org.example.card.Card;
-import org.example.card.CardStorage;
 import org.example.core.registries.Registries;
-import org.example.core.resource.ClasspathResources;
 import org.example.core.resource.GameResources;
-import org.example.enemies.Enemy;
-import org.example.map.MapManager;
-import org.example.map.MapNode;
 
 import java.io.IOException;
-import java.util.Scanner;
 
 public class Main {
     static void main(String[] args) {

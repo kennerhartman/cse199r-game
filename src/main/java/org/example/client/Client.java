@@ -1,18 +1,15 @@
 package org.example.client;
 
-import org.example.Player.Player;
-import org.example.card.CardStorage;
+import org.example.player.Player;
+import org.example.loop.card.CardStorage;
 import org.example.client.gui.Gui;
 import org.example.client.gui.GuiGraphics;
 import org.example.client.gui.screen.SplashScreen;
 import org.example.client.gui.screen.Screen;
-import org.example.client.gui.screen.gameplay.ShopScreen;
 import org.example.client.map.MapInputHandler;
 import org.example.client.map.renderer.MapRenderer;
 import org.example.client.texture.TextureAtlas;
 import org.example.map.MapManager;
-import org.example.util.Identifier;
-import org.example.client.GameSettings;
 import org.example.client.audio.MusicManager;
 import org.example.client.audio.MusicManager.MusicType;
 import org.example.client.audio.SoundManager;

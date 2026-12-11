@@ -1,12 +1,13 @@
 
-package org.example.map;
+package org.example.loop.encounter;
 
-import org.example.Character.PlayerCharacter;
-import org.example.GameLoop.Combat;
-import org.example.GameLoop.CombatState;
-import org.example.card.CardStorage;
+import org.example.loop.combat.Combat;
+import org.example.loop.combat.CombatState;
+import org.example.map.MapNode;
+import org.example.player.PlayerCharacter;
+import org.example.loop.card.CardStorage;
 import org.example.client.Client;
-import org.example.enemies.Enemy;
+import org.example.loop.enemy.Enemy;
 
 public class Encounter {
 
@@ -95,16 +96,13 @@ public class Encounter {
     }
 
     public boolean isCompleted() {
-
         if (!started) {
             return false;
         }
 
         switch (encounterType) {
-
             case COMBAT, BOSS -> {
-                return combat != null
-                        && combat.getState() == CombatState.VICTORY;
+                return combat != null && combat.getState() == CombatState.VICTORY;
             }
 
             case SHOP -> {

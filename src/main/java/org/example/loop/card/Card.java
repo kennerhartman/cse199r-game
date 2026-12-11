@@ -1,8 +1,7 @@
-package org.example.card;
+package org.example.loop.card;
 
-import com.google.gson.annotations.SerializedName;
-import org.example.Character.PlayerCharacter;
-import org.example.GameLoop.Combat;
+import org.example.player.PlayerCharacter;
+import org.example.loop.combat.Combat;
 
 import org.example.core.serializer.Codec;
 
@@ -21,12 +20,12 @@ public abstract class Card {
     /**
      * The card's name or title.
      */
-    public String name;
+    protected final String name;
 
     /**
      * All cards have a short instructional message that describes the function.
      */
-    String description;
+    protected final String description;
 
     /**
      * Stat can be:
@@ -35,24 +34,24 @@ public abstract class Card {
      * <li>Speed (number of cards played per turn)</li>
      * <li>Attack (base damage)</li>
      */
-    CardStat stat;
+    protected final CardStat stat;
 
     /**
      * Bonus is the amount to add to a specific stat when the card is played.
      */
-    int bonus;
+    protected int bonus;
 
     /**
      * Only applicable if stat is "Strength", allows an amount of cards to be drawn.
      */
-    int drawCardsAmount;
+    protected final int drawCardsAmount;
 
     /**
      * Detects if card should be destroyed after being played
      * */
-    boolean destroyOnPlay = false;
+    protected boolean destroyOnPlay = false;
 
-    int price;
+    protected final int price;
 
     public Card(String name, String description, CardStat stat, int price, int bonus, int drawCardsAmount) {
         this.name = name;

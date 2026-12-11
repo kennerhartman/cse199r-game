@@ -1,6 +1,6 @@
-package org.example.card;
+package org.example.loop.card;
 
-import org.example.Character.PlayerCharacter;
+import org.example.player.PlayerCharacter;
 
 import org.example.core.serializer.Codec;
 import org.example.core.serializer.RecordCodecBuilder;
@@ -63,9 +63,5 @@ public class LootCard extends Card {
     @Override
     public CardType getType(){
         return CardType.LOOT;
-    }
-
-    public int getPrice() {
-        return this.price;
     }
 }

@@ -1,21 +1,33 @@
-package org.example.card;
+package org.example.loop.card;
 
-import org.example.Character.PlayerCharacter;
-import org.jetbrains.annotations.NotNull;
+import org.example.player.PlayerCharacter;
 
 import java.util.ArrayList;
 import java.util.Collections;
 
 public class Deck {
-    public ArrayList<Card> drawPile = new ArrayList<Card>();
-    public ArrayList<Card> discard = new ArrayList<Card>();
-    public ArrayList<Card> hand = new ArrayList<Card>();
+    private final ArrayList<Card> drawPile = new ArrayList<Card>();
+    private final ArrayList<Card> discard = new ArrayList<Card>();
+    private final ArrayList<Card> hand = new ArrayList<Card>();
 //    public ArrayList<Card> allCards = new ArrayList<Card>();
 //    TODO: implement character class
-    public PlayerCharacter owner;
+    private final PlayerCharacter owner;
 
     public Deck(PlayerCharacter owner){
         this.owner = owner;
+    }
+
+    // These return the live piles, so adding or removing cards changes the deck.
+    public ArrayList<Card> getDrawPile() {
+        return this.drawPile;
+    }
+
+    public ArrayList<Card> getDiscardPile() {
+        return this.discard;
+    }
+
+    public ArrayList<Card> getHand() {
+        return this.hand;
     }
 
     //    Handles pulling a card from the draw pile and putting it into your hand

@@ -1,0 +1,11 @@
+{
+    "name": "Hyper Beam",
+    "type": "ACTION",
+    "description": "When played, shoot a beam of light that deals 4 hit points.",
+    "stat": "STRENGTH",
+    "bonus": 2,
+    "draw_cards_amount": 0,
+    "destroy_on_play": false,
+    "base": 4,
+    "price": 6
+}

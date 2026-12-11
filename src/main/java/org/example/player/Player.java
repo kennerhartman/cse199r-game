@@ -1,6 +1,5 @@
-package org.example.Player;
+package org.example.player;
 
-import org.example.Character.PlayerCharacter;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -8,13 +7,13 @@ import java.util.Objects;
 
 public class Player {
 //    TODO: Finish Player implementation
-    public String username;
-    String password;
-    @Nullable PlayerCharacter character;
-    public ArrayList<PlayerCharacter> AllPlayerCharacters = new ArrayList<PlayerCharacter>();
-    int PlayerLevel;
-    int HighestLevelReached;
-    int TotalPlaythroughs;
+    private String username;
+    private String password;
+    private @Nullable PlayerCharacter character;
+    private final ArrayList<PlayerCharacter> AllPlayerCharacters = new ArrayList<PlayerCharacter>();
+    private int PlayerLevel;
+    private int HighestLevelReached;
+    private int TotalPlaythroughs;
 
     public Player() {
         this.PlayerLevel = 1;
@@ -33,12 +32,16 @@ public class Player {
 
     public void loadPrevCharacter(String name, int level){
         for(PlayerCharacter character : AllPlayerCharacters){
-            if(Objects.equals(character.name, name) & character.level == level){
+            if(Objects.equals(character.getName(), name) & character.getLevel() == level){
                 this.character = character;
             }else{
                 System.out.println("Character information not found");
             }
         }
+    }
+
+    public String getUsername() {
+        return this.username;
     }
 
     public @Nullable PlayerCharacter getCharacter() {

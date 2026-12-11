@@ -1,12 +1,12 @@
 package org.example.tests;
 
-import org.example.Character.PlayerCharacter;
-import org.example.GameLoop.Combat;
-import org.example.GameLoop.CombatAction;
-import org.example.Player.Player;
-import org.example.card.ActionCard;
-import org.example.card.Card;
-import org.example.enemies.Enemy;
+import org.example.player.PlayerCharacter;
+import org.example.loop.combat.Combat;
+import org.example.loop.combat.CombatAction;
+import org.example.player.Player;
+import org.example.loop.card.ActionCard;
+import org.example.loop.card.Card;
+import org.example.loop.enemy.Enemy;
 import org.example.map.MapNode;
 
 public class CombatPlanningTest {
@@ -90,7 +90,7 @@ public class CombatPlanningTest {
         ActionCard speedCard =
                 createCard("Quick Thinking", Card.CardStat.SPEED, 2);
 
-        player.deck.drawPile.add(speedCard);
+        player.getDeck().getDrawPile().add(speedCard);
 
         combat.startCombat();
 
@@ -118,18 +118,18 @@ public class CombatPlanningTest {
         ActionCard strengthCard =
                 createCard("Battle Focus", Card.CardStat.STRENGTH, 2);
 
-        player.deck.drawPile.add(strengthCard);
+        player.getDeck().getDrawPile().add(strengthCard);
 
         // Add enough extra cards for the Strength effect.
         for (int i = 0; i < 6; i++) {
-            player.deck.drawPile.add(
+            player.getDeck().getDrawPile().add(
                     createCard("Attack " + i, Card.CardStat.ATTACK, 1)
             );
         }
 
         combat.startCombat();
 
-        int handBefore = player.deck.hand.size();
+        int handBefore = player.getDeck().getHand().size();
 
         boolean queued = combat.queueAction(
                 new CombatAction(player, strengthCard, combat.getEnemies().getFirst())
@@ -139,7 +139,7 @@ public class CombatPlanningTest {
 
         check(
                 "Strength draws two additional cards",
-                player.deck.hand.size() == handBefore + 2
+                player.getDeck().getHand().size() == handBefore + 2
         );
     }
 
@@ -150,7 +150,7 @@ public class CombatPlanningTest {
         Combat combat = createCombat(player);
 
         for (int i = 0; i < 5; i++) {
-            player.deck.drawPile.add(
+            player.getDeck().getDrawPile().add(
                     createCard("Attack " + i, Card.CardStat.ATTACK, 1)
             );
         }
@@ -161,14 +161,14 @@ public class CombatPlanningTest {
 
         for (int i = 0; i < 3; i++) {
             boolean result = combat.queueAction(
-                    new CombatAction(player, player.deck.hand.get(i), enemy)
+                    new CombatAction(player, player.getDeck().getHand().get(i), enemy)
             );
 
             check("Action " + (i + 1) + " accepted", result);
         }
 
         boolean fourthAction = combat.queueAction(
-                new CombatAction(player, player.deck.hand.get(3), enemy)
+                new CombatAction(player, player.getDeck().getHand().get(3), enemy)
         );
 
         check("Fourth action rejected at SPEED 3", !fourthAction);
@@ -183,7 +183,7 @@ public class CombatPlanningTest {
         ActionCard attackCard =
                 createCard("Single Attack", Card.CardStat.ATTACK, 2);
 
-        player.deck.drawPile.add(attackCard);
+        player.getDeck().getDrawPile().add(attackCard);
 
         combat.startCombat();
 
@@ -208,7 +208,7 @@ public class CombatPlanningTest {
         ActionCard attackCard =
                 createCard("Attack", Card.CardStat.ATTACK, 2);
 
-        player.deck.drawPile.add(attackCard);
+        player.getDeck().getDrawPile().add(attackCard);
 
         boolean queued = combat.queueAction(
                 new CombatAction(
@@ -229,7 +229,7 @@ public class CombatPlanningTest {
         ActionCard speedCard =
                 createCard("Quick Thinking", Card.CardStat.SPEED, 2);
 
-        player.deck.drawPile.add(speedCard);
+        player.getDeck().getDrawPile().add(speedCard);
 
         combat.startCombat();
 
@@ -265,18 +265,18 @@ public class CombatPlanningTest {
         ActionCard strengthCard =
                 createCard("Battle Focus", Card.CardStat.STRENGTH, 2);
 
-        player.deck.drawPile.add(strengthCard);
+        player.getDeck().getDrawPile().add(strengthCard);
 
         for (int i = 0; i < 6; i++) {
-            player.deck.drawPile.add(
+            player.getDeck().getDrawPile().add(
                     createCard("Attack " + i, Card.CardStat.ATTACK, 1)
             );
         }
 
         combat.startCombat();
 
-        int originalHandSize = player.deck.hand.size();
-        int originalDrawPileSize = player.deck.drawPile.size();
+        int originalHandSize = player.getDeck().getHand().size();
+        int originalDrawPileSize = player.getDeck().getDrawPile().size();
 
         combat.queueAction(
                 new CombatAction(
@@ -288,7 +288,7 @@ public class CombatPlanningTest {
 
         check(
                 "Strength draws before undo",
-                player.deck.hand.size() == originalHandSize + 2
+                player.getDeck().getHand().size() == originalHandSize + 2
         );
 
         check(
@@ -298,12 +298,12 @@ public class CombatPlanningTest {
 
         check(
                 "Hand restored after undo",
-                player.deck.hand.size() == originalHandSize
+                player.getDeck().getHand().size() == originalHandSize
         );
 
         check(
                 "Draw pile restored after undo",
-                player.deck.drawPile.size() == originalDrawPileSize
+                player.getDeck().getDrawPile().size() == originalDrawPileSize
         );
     }
 }

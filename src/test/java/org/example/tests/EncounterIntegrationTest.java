@@ -1,31 +1,44 @@
-
 package org.example.tests;
 
-import org.example.Character.PlayerCharacter;
-import org.example.GameLoop.Combat;
-import org.example.GameLoop.CombatAction;
-import org.example.GameLoop.CombatState;
-import org.example.Player.Player;
-import org.example.card.ActionCard;
-import org.example.card.Card;
-import org.example.map.Encounter;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+
+import org.example.loop.card.ActionCard;
+import org.example.loop.card.Card;
+import org.example.loop.combat.Combat;
+import org.example.loop.combat.CombatAction;
+import org.example.loop.combat.CombatState;
+import org.example.loop.encounter.Encounter;
 import org.example.map.MapManager;
 import org.example.map.MapNode;
+import org.example.map.MapNodeDTO;
+import org.example.player.Player;
+import org.example.player.PlayerCharacter;
+import org.junit.jupiter.api.Test;
 
+/**
+ * Follows the map to its first fight and wins it. Doesn't call MapManager.selectNode():
+ * that opens game screens, which need a window.
+ */
 public class EncounterIntegrationTest {
 
-    public static void main(String[] args) {
+    @Test
+    public void mapStartsAtTavernAndLeadsToShop() {
+        MapManager map = new MapManager();
 
-        System.out.println("=== ENCOUNTER INTEGRATION TEST ===");
+        assertEquals(MapNode.NodeType.TAVERN, map.getCurrentNode().getType());
+        assertEquals(1, map.getActiveChoices().size());
+        assertEquals(MapNode.NodeType.SHOP, map.getActiveChoices().getFirst().getType());
+    }
 
-        // Create a player and character.
-        PlayerCharacter player =
-                new PlayerCharacter(new Player(), "Test Knight");
-
-        // Create the map.
-        MapManager mapManager = new MapManager();
-
-        // Give the player a powerful attack card.
+    @Test
+    public void combatEncounterCompletesOnVictory() {
+        PlayerCharacter player = new PlayerCharacter(new Player(), "Test Knight");
         ActionCard attackCard = new ActionCard(
                 "Finishing Blow",
                 "Deals enough damage to defeat an enemy",
@@ -33,135 +46,52 @@ public class EncounterIntegrationTest {
                 100,
                 0
         );
+        player.getDeck().getDrawPile().add(attackCard);
 
-        player.deck.drawPile.add(attackCard);
+        MapNode combatNode = firstCombatNode();
+        Encounter encounter = new Encounter(combatNode, player);
 
-        // Find the first available combat node.
-        MapNode combatNode = null;
+        assertEquals(MapNode.NodeType.COMBAT, encounter.getType());
+        assertSame(combatNode, encounter.getParentNode());
+        assertFalse(encounter.hasStarted(), "should not start by itself");
 
-        for (MapNode node : mapManager.getActiveChoices()) {
-            if (node.getType() == MapNode.NodeType.COMBAT) {
-                combatNode = node;
-                break;
-            }
-        }
-
-        check("Combat node exists", combatNode != null);
-
-        // Select the combat node.
-        mapManager.selectNode(combatNode, player);
-
-        // Retrieve the encounter created by MapManager.
-        Encounter encounter = mapManager.getCurrentEncounter();
-
-        check("Encounter created", encounter != null);
-
-        check(
-                "Encounter has correct type",
-                encounter.getType() == MapNode.NodeType.COMBAT
-        );
-
-        // Start the encounter.
         encounter.startEncounter();
 
         Combat combat = encounter.getCombat();
 
-        check(
-                "Encounter is not completed when combat starts",
-                !encounter.isCompleted()
-        );
+        assertNotNull(combat);
+        assertTrue(encounter.hasStarted());
+        assertFalse(encounter.isCompleted(), "should not be completed while fighting");
+        assertEquals(CombatState.PLAYER_TURN, combat.getState());
+        assertTrue(combat.getCharacters().contains(player));
+        assertFalse(combat.getEnemies().isEmpty());
 
-        // Find the next available node.
-        MapNode nextNode = mapManager.getActiveChoices().getFirst();
+        // Starting again must not replace a fight in progress.
+        encounter.startEncounter();
+        assertSame(combat, encounter.getCombat());
 
-// Remember the current location.
-        MapNode originalNode = mapManager.getCurrentNode();
-
-        // Attempt to move while combat is still active.
-        mapManager.selectNode(nextNode, player);
-
-        check(
-                "Current encounter remains unchanged",
-                mapManager.getCurrentEncounter() == encounter
-        );
-
-        check("Combat created", combat != null);
-
-        check(
-                "Combat started",
-                combat.getState() == CombatState.PLAYER_TURN
-        );
-
-        check(
-                "Player added to combat",
-                combat.getCharacters().contains(player)
-        );
-
-        check(
-                "Enemy added to combat",
-                !combat.getEnemies().isEmpty()
-        );
-
-        // Queue the powerful attack.
-        boolean queued = combat.queueAction(
-                new CombatAction(
-                        player,
-                        attackCard,
-                        combat.getEnemies().getFirst()
-                )
-        );
-
-        check("Attack card queued", queued);
-
-        // Resolve the turn.
+        assertTrue(combat.queueAction(
+                new CombatAction(player, attackCard, combat.getEnemies().getFirst())
+        ));
         combat.endTurn();
 
-        check(
-                "Combat ends in victory",
-                combat.getState() == CombatState.VICTORY
-        );
-
-        check(
-                "Enemy defeated",
-                combat.getEnemies().getFirst().getHealth() <= 0
-        );
-
-        check(
-                "Encounter completed after victory",
-                encounter.isCompleted()
-        );
-
-        // Move to the next node after winning combat.
-        mapManager.selectNode(nextNode, player);
-
-        check(
-                "Map advances after victory",
-                mapManager.getCurrentNode() == nextNode
-        );
-
-        check(
-                "A new encounter is created",
-                mapManager.getCurrentEncounter() != encounter
-        );
-
-        check(
-                "New encounter has not started yet",
-                !mapManager.getCurrentEncounter().hasStarted()
-        );
-
-        System.out.println(
-                "\nAll encounter integration tests passed!"
-        );
+        assertEquals(CombatState.VICTORY, combat.getState());
+        assertFalse(combat.getEnemies().getFirst().isAlive());
+        assertTrue(encounter.isCompleted());
     }
 
-    private static void check(String description, boolean condition) {
+    /** The fight after the first shop, reached by loading a save where the player is in that shop. */
+    private static MapNode firstCombatNode() {
+        MapManager newGame = new MapManager();
+        MapNode tavern = newGame.getCurrentNode();
+        MapNode shop = newGame.getActiveChoices().getFirst();
 
-        if (!condition) {
-            throw new AssertionError(
-                    "[FAIL] " + description
-            );
-        }
+        // Saves list the current node first.
+        MapManager atShop = new MapManager(List.of(new MapNodeDTO(shop), new MapNodeDTO(tavern)));
 
-        System.out.println("[PASS] " + description);
+        return atShop.getActiveChoices().stream()
+                .filter(node -> node.getType() == MapNode.NodeType.COMBAT)
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("No fight after the first shop"));
     }
 }

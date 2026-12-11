@@ -1,27 +1,26 @@
-package org.example.Character;
+package org.example.player;
 
 import java.util.ArrayList;
 
-import org.example.Player.Player;
-import org.example.card.Card;
-import org.example.card.Deck;
-import org.example.enemies.Enemy;
+import org.example.loop.card.Card;
+import org.example.loop.card.Deck;
+import org.example.loop.enemy.Enemy;
 
 public class PlayerCharacter {
 //    TODO: Finish PlayerCharacter implementation
-    Player owner;
+    private final Player owner;
 
-    public Deck deck;
-    public String name;
-    public int level;
-    public String spriteId;
+    private final Deck deck;
+    private final String name;
+    private int level;
+    private final String spriteId;
 
-    int Health;
-    int Strength;
-    int Speed;
-    int Attack;
+    private int Health;
+    private int Strength;
+    private int Speed;
+    private int Attack;
 
-    int currency;
+    private int currency;
     private int currentHealth;
 
 //    Updated to work with old constructors and give default knight sprite to those without a specified ID
@@ -121,6 +120,18 @@ public class PlayerCharacter {
         return 0;
     }
 
+    public Deck getDeck() {
+        return this.deck;
+    }
+
+    public String getName() {
+        return this.name;
+    }
+
+    public String getSpriteId() {
+        return this.spriteId;
+    }
+
     public int getLevel(){
         return this.level;
     }
@@ -144,7 +155,7 @@ public class PlayerCharacter {
     }
 
     public ArrayList<Card> getDrawPile() {
-        return this.deck.drawPile;
+        return this.deck.getDrawPile();
     }
 
 

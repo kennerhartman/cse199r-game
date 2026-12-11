@@ -1,8 +1,8 @@
-package org.example.GameLoop;
+package org.example.loop.combat;
 
-import org.example.Character.PlayerCharacter;
-import org.example.card.Card;
-import org.example.enemies.Enemy;
+import org.example.player.PlayerCharacter;
+import org.example.loop.card.Card;
+import org.example.loop.enemy.Enemy;
 
 public class CombatAction {
 

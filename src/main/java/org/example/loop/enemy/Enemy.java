@@ -1,6 +1,6 @@
-package org.example.enemies;
+package org.example.loop.enemy;
 
-import org.example.Character.PlayerCharacter;
+import org.example.player.PlayerCharacter;
 import org.example.map.MapNode;
 
 import java.util.Random;

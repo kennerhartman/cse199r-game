@@ -1,10 +1,10 @@
-package org.example.GameLoop;
+package org.example.core.save;
 
 import com.google.gson.Gson;
-import org.example.Character.GameSaveData;
-import org.example.Character.PlayerCharacter;
-import org.example.Player.Player;
-import org.example.card.CardStorage;
+
+import org.example.player.PlayerCharacter;
+import org.example.player.Player;
+import org.example.loop.card.CardStorage;
 import org.example.client.GamePaths;
 import org.example.map.MapManager;
 
@@ -99,10 +99,10 @@ return data != null
         savedCharacter.setCurrentHealth(gameSave.currentHealth);
 
         for(String cardName : gameSave.deck){
-            savedCharacter.deck.drawPile.add(cards.findCard(cardName).copy());
+            savedCharacter.getDeck().getDrawPile().add(cards.findCard(cardName).copy());
         }
 //        Debugging v
-        System.out.println("Loaded: "+savedCharacter.name+"'s game belonging to "+player.username);
+        System.out.println("Loaded: "+savedCharacter.getName()+"'s game belonging to "+player.getUsername());
         return savedCharacter;
     }
 

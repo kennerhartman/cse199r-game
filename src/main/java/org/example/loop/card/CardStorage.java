@@ -1,10 +1,10 @@
-package org.example.card;
+package org.example.loop.card;
 
 import com.google.gson.Gson;
 import com.google.gson.TypeAdapter;
 import com.google.gson.TypeAdapterFactory;
 import com.google.gson.reflect.TypeToken;
-import com.google.gson.typeadapters.RuntimeTypeAdapterFactory;
+
 import org.example.core.registries.Registries;
 
 import java.util.ArrayList;
@@ -12,8 +12,13 @@ import java.util.Collections;
 import java.util.List;
 
 public class CardStorage implements TypeAdapterFactory{
-    public ArrayList<Card> AllCards = new ArrayList<Card>();
-    public ArrayList<Card> StoreCards = new ArrayList<Card>();
+    private ArrayList<Card> AllCards = new ArrayList<Card>();
+    private final ArrayList<Card> StoreCards = new ArrayList<Card>();
+
+    /** The cards currently for sale. This is the live list, so changes to it change the shop. */
+    public List<Card> getStoreCards() {
+        return this.StoreCards;
+    }
 
     // handles the reading and creation of the deck
     public void loadDeck(){
@@ -46,7 +51,7 @@ public class CardStorage implements TypeAdapterFactory{
                 break;
             }
 //            TODO: Replace with actual error logging
-            System.out.println(newCard.name + " type in list: " + newCard.getType() + " | Target type: " + type);
+            System.out.println(newCard.getName() + " type in list: " + newCard.getType() + " | Target type: " + type);
             numChecked ++;
         }
     }
@@ -64,7 +69,7 @@ public class CardStorage implements TypeAdapterFactory{
                 break;
             }
 //            TODO: Replace with actual error logging
-            System.out.println(newCard.name + " type in list: " + newCard.getType() + " | Target type: " + type);
+            System.out.println(newCard.getName() + " type in list: " + newCard.getType() + " | Target type: " + type);
             numChecked ++;
         }
     }
@@ -77,7 +82,7 @@ public class CardStorage implements TypeAdapterFactory{
         }
         System.out.println("Store:");
         for(int i = 0; i<numberOfCards; i++) {
-            System.out.println(i + ". " + this.StoreCards.get(i).name);
+            System.out.println(i + ". " + this.StoreCards.get(i).getName());
         }
     }
 
@@ -90,7 +95,7 @@ public class CardStorage implements TypeAdapterFactory{
         }
         System.out.println("Store:");
         for(int i = 0; i<numberOfCards; i++) {
-            System.out.println(i + ". " + this.StoreCards.get(i).name);
+            System.out.println(i + ". " + this.StoreCards.get(i).getName());
         }
     }
 
@@ -102,7 +107,7 @@ public class CardStorage implements TypeAdapterFactory{
         }
         System.out.println("Store:");
         for(int i = 0; i<2; i++) {
-            System.out.println(i + ". " + this.StoreCards.get(i).name);
+            System.out.println(i + ". " + this.StoreCards.get(i).getName());
         }
     }
 
@@ -110,7 +115,7 @@ public class CardStorage implements TypeAdapterFactory{
         int numChecked = 0;
         while(numChecked < AllCards.size()){
             Card newCard = AllCards.getFirst();
-            if(newCard.name.equals(cardName)){
+            if(newCard.getName().equals(cardName)){
                 return newCard;
             }
             AllCards.removeFirst();

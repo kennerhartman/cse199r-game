@@ -1,13 +1,13 @@
 package org.example.tests;
 
-import org.example.Character.PlayerCharacter;
-import org.example.GameLoop.Combat;
-import org.example.GameLoop.CombatAction;
-import org.example.GameLoop.CombatState;
-import org.example.Player.Player;
-import org.example.card.ActionCard;
-import org.example.card.Card;
-import org.example.enemies.Enemy;
+import org.example.player.PlayerCharacter;
+import org.example.loop.combat.Combat;
+import org.example.loop.combat.CombatAction;
+import org.example.loop.combat.CombatState;
+import org.example.player.Player;
+import org.example.loop.card.ActionCard;
+import org.example.loop.card.Card;
+import org.example.loop.enemy.Enemy;
 import org.example.map.MapNode;
 
 public class CombatDiscardTest {
@@ -33,11 +33,11 @@ public class CombatDiscardTest {
                 0
         );
 
-        player.deck.drawPile.add(strengthCard);
+        player.getDeck().getDrawPile().add(strengthCard);
 
         // Supply enough cards to prevent reshuffling.
         for (int i = 0; i < 12; i++) {
-            player.deck.drawPile.add(
+            player.getDeck().getDrawPile().add(
                     new ActionCard(
                             "Card " + i,
                             "Test card",
@@ -51,7 +51,7 @@ public class CombatDiscardTest {
         combat.startCombat();
 
         check("Initial hand has 5 cards",
-                player.deck.hand.size() == 5);
+                player.getDeck().getHand().size() == 5);
 
         boolean queued = combat.queueAction(
                 new CombatAction(player, strengthCard, enemy)
@@ -60,7 +60,7 @@ public class CombatDiscardTest {
         check("Strength card queued", queued);
 
         check("Strength draws 3 additional cards",
-                player.deck.hand.size() == 8);
+                player.getDeck().getHand().size() == 8);
 
         combat.endTurn();
 
@@ -72,19 +72,19 @@ public class CombatDiscardTest {
         check("Turn has not advanced",
                 combat.getTurnCount() == 1);
 
-        Card firstDiscard = player.deck.hand.getLast();
+        Card firstDiscard = player.getDeck().getHand().getLast();
         check("First discard succeeds",
                 combat.discardCard(player, firstDiscard));
 
         check("Still discarding",
                 combat.getState() == CombatState.DISCARDING);
 
-        Card secondDiscard = player.deck.hand.getLast();
+        Card secondDiscard = player.getDeck().getHand().getLast();
         check("Second discard succeeds",
                 combat.discardCard(player, secondDiscard));
 
         check("Hand is back to limit",
-                player.deck.hand.size() == 5);
+                player.getDeck().getHand().size() == 5);
 
         check("Next turn begins",
                 combat.getState() == CombatState.PLAYER_TURN);

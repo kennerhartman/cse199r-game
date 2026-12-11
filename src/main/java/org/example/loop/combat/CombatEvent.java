@@ -1,5 +1,5 @@
 
-package org.example.GameLoop;
+package org.example.loop.combat;
 
 public class CombatEvent {
 
